@@ -87,6 +87,21 @@ public final class SvgTransform implements ISvgValue {
         return add(REF, x, y);
     }
 
+    /** Whether the argument is a factor or an angle, and no distance. */
+    private static boolean isFactor(String function, int index) {
+        switch (function) {
+            case "translate":
+            case REF:
+                return false;
+            case "matrix":
+                return index < 4;
+            case "rotate":
+                return index == 0;
+            default:
+                return true;
+        }
+    }
+
     @Override
     public SvgTransform copy() {
         SvgTransform copy = new SvgTransform();
@@ -108,7 +123,11 @@ public final class SvgTransform implements ISvgValue {
             if (step.function().equals(REF)) {
                 b.append(step.arguments().isEmpty() ? "svg" : "svg,");
             }
-            b.append(format.format(step.arguments(), ",")).append(')');
+            for (int i = 0; i < step.arguments().size(); i++) {
+                SvgNumberFormat exact = isFactor(step.function(), i) ? format.factors() : format;
+                b.append(i > 0 ? "," : "").append(exact.format(step.arguments().get(i)));
+            }
+            b.append(')');
         }
         return b.toString();
     }

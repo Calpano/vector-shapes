@@ -148,6 +148,9 @@ public final class SvgSpec {
         for (String tag : List.of("svg", "g", "a", "switch", "defs", "use", "line", "polyline", "polygon", "path")) {
             extend(tag, EFFECTS + MARKERS);
         }
+        String layout = EFFECTS + "dx dy textLength lengthAdjust text-decoration ";
+        extend("text", layout);
+        extend("tspan", layout + "x y rotate");
         extend("linearGradient", LINK + "gradientTransform spreadMethod");
         extend("radialGradient", LINK + "gradientTransform spreadMethod fx fy fr");
 

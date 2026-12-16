@@ -184,7 +184,7 @@ class CorpusTest {
         assertThat(CASES.stream().filter(Case::isIdentical).count()).isAtLeast(4);
         assertThat(CASES.stream().filter(Case::isIdenticalRoot).count()).isAtLeast(17);
         assertThat(CASES.stream().filter(c -> c.literal().equals(c.drawing().rootXml())).count()).isAtLeast(181);
-        assertThat(attributes(Fate.TYPED).count()).isAtLeast(72_360);
+        assertThat(attributes(Fate.TYPED).count()).isAtLeast(76_122);
     }
 
     private static String report() {

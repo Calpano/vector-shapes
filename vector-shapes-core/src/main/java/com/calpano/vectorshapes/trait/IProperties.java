@@ -16,9 +16,9 @@ import com.calpano.vectorshapes.value.Keywords.TextAlign;
 import com.calpano.vectorshapes.value.Keywords.TextAnchor;
 import com.calpano.vectorshapes.value.Keywords.UnicodeBidi;
 import com.calpano.vectorshapes.value.Keywords.VectorEffect;
+import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.value.SvgPaintReference;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /** All properties. Except for a few, children inherit them, so a {@code g} can set them for its content. */
@@ -94,6 +94,11 @@ public interface IProperties<S extends IElement<S>> extends IMediaProperties<S> 
         return set(SvgAttributes.STROKE_WIDTH, value);
     }
 
+    /** The width of the outline. */
+    default S strokeWidth(SvgLength value) {
+        return length(SvgAttributes.STROKE_WIDTH, value);
+    }
+
     /** The opacity of the outline, 0 to 1. Null if not set. */
     default Double strokeOpacity() {
         return get(SvgAttributes.STROKE_OPACITY);
@@ -141,11 +146,7 @@ public interface IProperties<S extends IElement<S>> extends IMediaProperties<S> 
 
     /** The lengths of dashes and gaps, in turn; none of them for a solid line. */
     default S strokeDasharray(double... values) {
-        List<Double> list = new ArrayList<>();
-        for (double value : values) {
-            list.add(value);
-        }
-        return set(SvgAttributes.STROKE_DASHARRAY, list);
+        return set(SvgAttributes.STROKE_DASHARRAY, NumberList.of(values));
     }
 
     /** Where in the dash pattern the outline starts. Null if not set. */
@@ -156,6 +157,11 @@ public interface IProperties<S extends IElement<S>> extends IMediaProperties<S> 
     /** Where in the dash pattern the outline starts. */
     default S strokeDashoffset(double value) {
         return set(SvgAttributes.STROKE_DASHOFFSET, value);
+    }
+
+    /** Where in the dash pattern the outline starts. */
+    default S strokeDashoffset(SvgLength value) {
+        return length(SvgAttributes.STROKE_DASHOFFSET, value);
     }
 
     /** Whether the stroke keeps its width under transformation. Null if not set. */
@@ -261,6 +267,11 @@ public interface IProperties<S extends IElement<S>> extends IMediaProperties<S> 
     /** The size in user units. */
     default S fontSize(double value) {
         return set(SvgAttributes.FONT_SIZE, value);
+    }
+
+    /** The size in user units. */
+    default S fontSize(SvgLength value) {
+        return length(SvgAttributes.FONT_SIZE, value);
     }
 
     /** Upright or slanted. Null if not set. */

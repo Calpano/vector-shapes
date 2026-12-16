@@ -8,6 +8,7 @@ import com.calpano.vectorshapes.element.SvgRawXml;
 import com.calpano.vectorshapes.element.SvgRoot;
 import com.calpano.vectorshapes.spec.SvgProfile;
 import com.calpano.vectorshapes.spec.SvgSpec;
+import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.write.SvgWriter;
 import com.ctc.wstx.api.WstxInputProperties;
 import com.ctc.wstx.stax.WstxInputFactory;
@@ -266,6 +267,10 @@ final class SvgReader {
 
     @SuppressWarnings("unchecked")
     private static <T> void set(SvgElement<?> element, SvgAttribute<T> attribute, Object value) {
-        element.set(attribute, (T) value);
+        if (attribute.isLength() && value instanceof SvgLength length) {
+            element.length((SvgAttribute<Double>) attribute, length);
+        } else {
+            element.set(attribute, (T) value);
+        }
     }
 }

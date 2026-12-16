@@ -105,7 +105,13 @@ class SvgWriterTest {
         SvgNumberFormat format = SvgNumberFormat.DEFAULT;
         assertThat(format.format(0.1 + 0.2)).isEqualTo("0.3");
         assertThat(format.format(-0.0)).isEqualTo("0");
-        assertThat(format.format(-0.0000001)).isEqualTo("0");
+        assertThat(format.format(-0.0000001)).isEqualTo("-0.0000001");
+        assertThat(format.format(0.1 + 0.2 - 0.3)).isEqualTo("0");
+        assertThat(format.format(1 / 3.0)).isEqualTo("0.333333");
+        assertThat(format.format(1 / 30.0)).isEqualTo("0.0333333");
+        assertThat(format.format(1 / 30000.0)).isEqualTo("0.0000333333");
+        assertThat(format.format(0.09999999999)).isEqualTo("0.1");
+        assertThat(SvgNumberFormat.decimals(6).format(1 / 30.0)).isEqualTo("0.033333");
         assertThat(format.format(-1.05)).isEqualTo("-1.05");
         assertThat(format.format(1.9999999)).isEqualTo("2");
         assertThat(format.format(0.00001)).isEqualTo("0.00001");
@@ -116,6 +122,15 @@ class SvgWriterTest {
         assertThat(BARE.withDecimals(1).write(new SvgRect().x(1.26))).isEqualTo("<rect x=\"1.3\"/>");
         assertThrows(IllegalArgumentException.class, () -> SvgNumberFormat.decimals(10));
         assertThrows(IllegalArgumentException.class, () -> format.format(1e18));
+    }
+
+    @Test
+    void factorsAreMoreExactThanDistances() {
+        SvgRect rect = new SvgRect().transform(t -> t.translate(1 / 3.0, 0).scale(0.26458333).rotate(1 / 3.0, 1 / 3.0, 2)
+                .matrix(1 / 3.0, 0, 0, 1, 1 / 3.0, 0));
+        assertThat(rect.attribute("transform")).isEqualTo("translate(0.333333,0) scale(0.26458333)"
+                + " rotate(0.333333333,0.333333,2) matrix(0.333333333,0,0,1,0.333333,0)");
+        assertThat(BARE.withDecimals(2).write(rect)).contains("scale(0.26) rotate(0.33,0.33,2)");
     }
 
     @Test

@@ -357,6 +357,42 @@ public final class Keywords {
         }
     }
 
+    /** Lines along text. */
+    public enum TextDecoration implements IKeyword {
+        NONE("none"),
+        UNDERLINE("underline"),
+        OVERLINE("overline"),
+        LINE_THROUGH("line-through");
+
+        private final String keyword;
+
+        TextDecoration(String keyword) {
+            this.keyword = keyword;
+        }
+
+        @Override
+        public String keyword() {
+            return keyword;
+        }
+    }
+
+    /** What changes when text is fitted to a {@code textLength}. */
+    public enum LengthAdjust implements IKeyword {
+        SPACING("spacing"),
+        SPACING_AND_GLYPHS("spacingAndGlyphs");
+
+        private final String keyword;
+
+        LengthAdjust(String keyword) {
+            this.keyword = keyword;
+        }
+
+        @Override
+        public String keyword() {
+            return keyword;
+        }
+    }
+
     /** The alignment of lines in a {@code textArea}. */
     public enum TextAlign implements IKeyword {
         START("start"),

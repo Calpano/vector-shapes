@@ -29,7 +29,25 @@
 
   <build>
     <plugins>
-      <!-- J2CL transpiles sources, so projects that use this one from J2CL need the sources jar -->
+      <!-- J2CL transpiles sources. It finds them in the usual jar, so that projects need no second dependency for them -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>sources-in-jar</id>
+            <phase>prepare-package</phase>
+            <goals><goal>copy-resources</goal></goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+              <resources>
+                <resource><directory>src/main/java</directory></resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- for IDEs -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-source-plugin</artifactId>

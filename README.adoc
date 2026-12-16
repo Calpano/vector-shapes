@@ -38,6 +38,9 @@ List<SvgProblem> problems = SvgValidator.validate(svg);
 * `has`, `unset`, `inherit` and `raw` take an attribute from `SvgAttributes`. `raw` sets text that the typed setter cannot say, after which the getter answers null.
 * `attribute(name, text)` sets any attribute by name.
 * Adding a node that has a parent moves it. `copy()` copies deeply, ids included.
+* `width()` answers in user units. For a percentage or `em` there are none, and it answers as if not set; `length(SvgAttributes.WIDTH)` gives number and unit.
+* Path data can be given as text, `addPath("M0 0h8v4z")`. It is read into an `SvgPathData`; malformed text is refused.
+* Numbers are written with six decimals, and those below 0.1 with six significant digits; scale factors and angles in transformations have nine. `withDecimals` sets a fixed number.
 * `SvgPathData`, `SvgPoints` and `SvgTransform` are mutable. An element keeps the instance it is given.
 
 [[beyond]]
@@ -51,6 +54,8 @@ Gradients and colors have `stopOpacity` and alpha instead.
 Colors:: All names of CSS, `SvgColor.ORANGE` or `fill("orange")`; alpha, as `ORANGE.withAlpha(0.5)` or `fill("rgb(255 165 0 / 50%)")`; and `hsl`.
 Opaque colors are always written as `#rrggbb`, others as `rgba(...)`.
 Gradients:: Focus (`fx`, `fy`, `fr`), `gradientTransform`, `spreadMethod`, and `href` to take stops and attributes from another gradient.
+Text:: `textLength` with `lengthAdjust`, `textDecoration`, `dx` and `dy`, on `text` and `tspan`; and `x`, `y` and `rotate` on `tspan` too.
+Units:: `width(SvgLength.percent(50))`, `fontSize(SvgLength.px(16))`, on everything that is a position, a size or a stroke width.
 Effects:: `clipPath`, `mask`, `pattern`, `marker` and `filter`, see <<effects>>.
 
 [source,java]
@@ -114,8 +119,8 @@ To check without declaring it, call `SvgValidator.validate(svg, SvgProfile.TINY)
 
 .Not in the model
 * `symbol`, `style`, `textPath`, `view`
-* units, except for the width and height of the drawing
-* a parser: the model writes SVG and does not read it; the tests have one, `SvgReader`, for the JVM only
+* units in lists, such as `strokeDasharray`, and the `x` and `y` of text
+* a parser for whole drawings; the tests have one, `SvgReader`, for the JVM only
 
 [[modules]]
 == Modules
@@ -130,7 +135,7 @@ $ mvn install          # JVM build and tests
 $ mvn -Pjs verify      # also J2CL; needs node, downloads J2CL and Closure
 ----
 
-To use the core in a J2CL project, depend on `vector-shapes-core`; its sources jar is built along.
+To use the core in a J2CL project, depend on `vector-shapes-core`. Its jar has the sources that J2CL needs.
 
 [[tests]]
 == What the Tests Check

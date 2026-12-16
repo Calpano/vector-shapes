@@ -11,6 +11,18 @@ public final class SvgPathData implements ISvgValue {
 
     private final List<SvgPathCommand> commands = new ArrayList<>();
 
+    /**
+     * Reads path data as SVG writes it, like {@code M0 0h8v4z}. Empty text gives an empty path.
+     *
+     * @throws IllegalArgumentException if it is malformed, does not start with a move, or has a number that SVG cannot
+     *                                  express
+     */
+    public static SvgPathData of(String text) throws IllegalArgumentException {
+        SvgPathData result = new SvgPathData();
+        new SvgPathParser(text).readInto(result.commands);
+        return result;
+    }
+
     /** The commands themselves, to be changed at will. The first must be a move. */
     public List<SvgPathCommand> commands() {
         return commands;

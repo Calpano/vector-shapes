@@ -33,6 +33,11 @@ public final class SvgAnimateMotion extends SvgElement<SvgAnimateMotion>
         return set(SvgAttributes.PATH, value);
     }
 
+    /** The path to move along, unless there is an {@code mpath}. Read by {@link SvgPathData#of}. */
+    public SvgAnimateMotion path(String value) throws IllegalArgumentException {
+        return path(SvgPathData.of(value));
+    }
+
     /** {@code auto}, {@code auto-reverse} or an angle in degrees. Null if not set. */
     public String rotate() {
         return get(SvgAttributes.MOTION_ROTATE);

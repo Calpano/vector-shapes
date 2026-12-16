@@ -3,21 +3,22 @@ package com.calpano.vectorshapes.write;
 /** Writes numbers the same way on the JVM and in JavaScript, whose own {@code Double.toString} differ. */
 public final class SvgNumberFormat {
 
-    /** Six decimals; SVG Tiny 1.2 asks for at least four. */
-    public static final SvgNumberFormat DEFAULT = new SvgNumberFormat(6);
+    /**
+     * Six decimals, and for numbers below 0.1 as many more as six significant digits need, up to twelve decimals.
+     * {@link #factors} have nine instead of six.
+     */
+    public static final SvgNumberFormat DEFAULT = new SvgNumberFormat(6, 12);
+
+    private static final SvgNumberFormat DEFAULT_FACTORS = new SvgNumberFormat(9, 12);
 
     private static final double LIMIT = 1e18;
 
-    private final int decimals;
-    private final long scale;
+    private final int minDecimals;
+    private final int maxDecimals;
 
-    private SvgNumberFormat(int decimals) {
-        this.decimals = decimals;
-        long power = 1;
-        for (int i = 0; i < decimals; i++) {
-            power *= 10;
-        }
-        this.scale = power;
+    private SvgNumberFormat(int minDecimals, int maxDecimals) {
+        this.minDecimals = minDecimals;
+        this.maxDecimals = maxDecimals;
     }
 
     /**
@@ -29,7 +30,12 @@ public final class SvgNumberFormat {
         if (decimals < 0 || decimals > 9) {
             throw new IllegalArgumentException("decimals must be 0 to 9, not " + decimals);
         }
-        return new SvgNumberFormat(decimals);
+        return new SvgNumberFormat(decimals, decimals);
+    }
+
+    /** The format for scale factors and angles, whose errors grow with the coordinates. More exact only for the default. */
+    public SvgNumberFormat factors() {
+        return this == DEFAULT ? DEFAULT_FACTORS : this;
     }
 
     /**
@@ -51,6 +57,16 @@ public final class SvgNumberFormat {
      */
     public String format(double number) throws IllegalArgumentException {
         double absolute = Math.abs(check(number));
+        int decimals = minDecimals;
+        long scale = 1;
+        for (int i = 0; i < decimals; i++) {
+            scale *= 10;
+        }
+        long enough = scale / 10;
+        while (decimals < maxDecimals && absolute * scale < enough) {
+            decimals++;
+            scale *= 10;
+        }
         long whole = (long) absolute;
         long fraction = Math.round((absolute - whole) * scale);
         if (fraction >= scale) {

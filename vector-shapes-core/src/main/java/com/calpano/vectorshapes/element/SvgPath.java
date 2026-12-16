@@ -30,6 +30,11 @@ public final class SvgPath extends SvgElement<SvgPath>
         return set(SvgAttributes.D, value);
     }
 
+    /** The outline. Read by {@link SvgPathData#of}. */
+    public SvgPath d(String value) throws IllegalArgumentException {
+        return d(SvgPathData.of(value));
+    }
+
     /** Hands the current value to the consumer to change it, or a new one if not set. */
     public SvgPath d(Consumer<SvgPathData> consumer) {
         SvgPathData value = get(SvgAttributes.D);

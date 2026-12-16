@@ -10,6 +10,7 @@ import com.calpano.vectorshapes.value.IColor;
 import com.calpano.vectorshapes.value.IKeyword;
 import com.calpano.vectorshapes.value.IPaint;
 import com.calpano.vectorshapes.value.Keywords;
+import com.calpano.vectorshapes.value.Keywords.TextDecoration;
 import com.calpano.vectorshapes.value.SvgAspectRatio;
 import com.calpano.vectorshapes.value.SvgColor;
 import com.calpano.vectorshapes.value.SvgLength;
@@ -36,7 +37,7 @@ import static com.google.common.truth.Truth.assertWithMessage;
 class SpecConformanceTest {
 
     /** Methods of elements that set no particular attribute. */
-    private static final Set<String> GENERIC = Set.of("self", "set", "raw", "unset", "inherit", "attribute", "add",
+    private static final Set<String> GENERIC = Set.of("self", "set", "raw", "unset", "inherit", "attribute", "length", "add",
             "insert", "insertBefore", "clear", "copy", "findById", "parent", "characters");
 
     /** One call of a setter. */
@@ -126,7 +127,7 @@ class SpecConformanceTest {
 
     /**
      * Every setter, with every keyword it takes, writes what a schema allows: that of SVG Tiny 1.2, or that of SVG 1.1
-     * for what {@link SvgProfile#EXTENDED} adds.
+     * for what {@link SvgProfile#EXTENDED} adds. Where SVG 1.1 does not know the attribute, units are not checked.
      */
     @Test
     void schemaAcceptsWhatSettersWrite() throws Exception {
@@ -139,11 +140,17 @@ class SpecConformanceTest {
                 SvgElement<?> last = inPlace(tag);
                 call.on(last);
                 Set<String> inTag = SvgSpec.attributes(SvgProfile.TINY, tag);
-                boolean inTiny = inTag != null && inTag.containsAll(last.attributeNames());
+                boolean unit = !tag.equals("svg") && call.arguments()[0] instanceof SvgLength;
+                boolean inTiny = !unit && inTag != null && inTag.containsAll(last.attributeNames());
                 String what = tag + " " + call.method().getName();
                 List<String> errors = inTiny ? errors(tiny, last) : errors(svg11, last);
                 if (!errors.isEmpty() && inTag == null && onlyTinyKnows(last, tiny, svg11)) {
                     errors = List.of();
+                }
+                if (unit && !errors.isEmpty()) {
+                    SvgElement<?> unitless = inPlace(tag);
+                    new Call(call.method(), new Object[] {SvgLength.user(0.5)}).on(unitless);
+                    errors = errors(svg11, unitless).isEmpty() ? errors : List.of();
                 }
                 if (errors.isEmpty()) {
                     accepted.computeIfAbsent(what, key -> new ArrayList<>()).add(String.valueOf(call.arguments()[0]));
@@ -159,6 +166,11 @@ class SpecConformanceTest {
         assertThat(accepted.get("linearGradient spreadMethod")).hasSize(3);
         assertThat(accepted.get("radialGradient gradientTransform")).hasSize(1);
         assertThat(accepted.get("g opacity")).hasSize(1);
+        assertThat(accepted.get("rect width")).hasSize(2);
+        assertThat(accepted.get("text fontSize")).hasSize(2);
+        assertThat(accepted.get("stop offset")).hasSize(2);
+        assertThat(accepted.get("tspan textLength")).hasSize(2);
+        assertThat(accepted.get("tspan textDecoration")).hasSize(2);
         assertThat(accepted.get("feBlend mode")).containsAtLeast("NORMAL", "MULTIPLY", "SCREEN", "DARKEN", "LIGHTEN");
         assertThat(rejected).isEmpty();
     }
@@ -215,7 +227,7 @@ class SpecConformanceTest {
         }
         // properties that SVG 1.1 allows on them for inheritance only, or that only their cousins use
         missing.removeIf(m -> m.startsWith("filter ") || m.startsWith("feImage ") || m.endsWith(" color")
-                || m.endsWith(" color-rendering") || m.matches("(clipPath|marker|mask|pattern) (overflow|font-stretch|flood-.*|lighting-color|color-interpolation-filters)"));
+                || m.endsWith(" color-rendering") || m.matches("(clipPath|marker|mask|pattern) (overflow|font-stretch|text-decoration|flood-.*|lighting-color|color-interpolation-filters)"));
         assertThat(missing).containsExactly("feFlood in");
     }
 
@@ -367,6 +379,10 @@ class SpecConformanceTest {
                             result.add(new Call(method, new Object[] {direction, "auto"}));
                         }
                     }
+                } else if (method.getName().equals("textDecoration")) {
+                    result.add(new Call(method, new Object[] {TextDecoration.NONE, new TextDecoration[0]}));
+                    result.add(new Call(method, new Object[] {TextDecoration.UNDERLINE,
+                            new TextDecoration[] {TextDecoration.OVERLINE, TextDecoration.LINE_THROUGH}}));
                 } else if (method.getParameterCount() == 1) {
                     for (Object sample : samples(method)) {
                         result.add(new Call(method, new Object[] {sample}));
@@ -403,13 +419,15 @@ class SpecConformanceTest {
         if (type == SvgOrient.class) {
             return List.of(SvgOrient.AUTO, SvgOrient.AUTO_START_REVERSE, SvgOrient.degrees(45));
         }
+        if (type == SvgLength.class) {
+            return List.of(method.getName().equals("offset") ? SvgLength.percent(50) : SvgLength.px(5));
+        }
         Map<Class<?>, Object> values = Map.of(
                 IPaint.class, SvgColor.RED,
                 IColor.class, IColor.CURRENT_COLOR,
                 SvgTransform.class, new SvgTransform().rotate(45),
                 SvgPathData.class, new SvgPathData().moveTo(0, 0).lineTo(1, 1),
                 SvgPoints.class, SvgPoints.of(0, 0, 1, 1),
-                SvgLength.class, SvgLength.percent(100),
                 SvgViewBox.class, new SvgViewBox(0, 0, 1, 1),
                 SvgAspectRatio.class, SvgAspectRatio.of(Keywords.Align.X_MID_Y_MID));
         Object value = values.get(type);
@@ -427,6 +445,9 @@ class SpecConformanceTest {
             case "floodColor":
             case "lightingColor":
                 return "red";
+            case "d":
+            case "path":
+                return "M0 0h8v4z";
             case "xlinkType":
                 return "simple";
             case "origin":

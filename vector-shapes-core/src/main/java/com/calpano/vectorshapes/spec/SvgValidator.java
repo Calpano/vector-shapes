@@ -5,7 +5,9 @@ import com.calpano.vectorshapes.element.SvgCharacters;
 import com.calpano.vectorshapes.element.SvgElement;
 import com.calpano.vectorshapes.element.SvgFilter;
 import com.calpano.vectorshapes.element.SvgNode;
+import com.calpano.vectorshapes.element.SvgRoot;
 import com.calpano.vectorshapes.value.Keywords.BaseProfile;
+import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.value.SvgPathCommand;
 import com.calpano.vectorshapes.value.SvgPathData;
 
@@ -82,6 +84,9 @@ public final class SvgValidator {
             if (profile == SvgProfile.TINY && COLORED.contains(name) && element.attribute(name).contains("rgba(")) {
                 problem(element, "colors with alpha are not in SVG Tiny: " + name);
             }
+            if (profile == SvgProfile.TINY && hasForbiddenUnit(element, name)) {
+                problem(element, "this unit is not in SVG Tiny: " + name);
+            }
             checkReference(element, name);
         }
         checkChildren(element);
@@ -90,6 +95,16 @@ public final class SvgValidator {
         }
         checkPath(element, element.get(SvgAttributes.D));
         checkPath(element, element.get(SvgAttributes.PATH));
+    }
+
+    /** SVG Tiny has units only on the width and height of the drawing, and none that depend on the font. */
+    private static boolean hasForbiddenUnit(SvgElement<?> element, String name) {
+        SvgLength length = element.lengthOf(name);
+        if (length == null || length.unit() == SvgLength.Unit.USER) {
+            return false;
+        }
+        return !(element instanceof SvgRoot) || !(name.equals("width") || name.equals("height"))
+                || length.unit() == SvgLength.Unit.EM || length.unit() == SvgLength.Unit.EX;
     }
 
     private static boolean isForeign(String name) {

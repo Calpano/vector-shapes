@@ -50,6 +50,11 @@ public final class SvgGlyph extends SvgElement<SvgGlyph>
         return set(SvgAttributes.D, value);
     }
 
+    /** The outline, y pointing up. Read by {@link SvgPathData#of}. */
+    public SvgGlyph d(String value) throws IllegalArgumentException {
+        return d(SvgPathData.of(value));
+    }
+
     /** Hands the current value to the consumer to change it, or a new one if not set. */
     public SvgGlyph d(Consumer<SvgPathData> consumer) {
         SvgPathData value = get(SvgAttributes.D);

@@ -1,6 +1,7 @@
 package com.calpano.vectorshapes.trait;
 
 import com.calpano.vectorshapes.attribute.SvgAttributes;
+import com.calpano.vectorshapes.value.SvgLength;
 
 /** An element with a size. */
 public interface ISized<S extends IElement<S>> extends IElement<S> {
@@ -15,6 +16,11 @@ public interface ISized<S extends IElement<S>> extends IElement<S> {
         return set(SvgAttributes.WIDTH, value);
     }
 
+    /** Zero hides the element. */
+    default S width(SvgLength value) {
+        return length(SvgAttributes.WIDTH, value);
+    }
+
     /** Zero hides the element. 0 if not set. */
     default double height() {
         return number(SvgAttributes.HEIGHT, 0);
@@ -23,5 +29,10 @@ public interface ISized<S extends IElement<S>> extends IElement<S> {
     /** Zero hides the element. */
     default S height(double value) {
         return set(SvgAttributes.HEIGHT, value);
+    }
+
+    /** Zero hides the element. */
+    default S height(SvgLength value) {
+        return length(SvgAttributes.HEIGHT, value);
     }
 }

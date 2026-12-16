@@ -3,6 +3,7 @@ package com.calpano.vectorshapes.element;
 import com.calpano.vectorshapes.attribute.SvgAttributes;
 import com.calpano.vectorshapes.trait.IMarked;
 import com.calpano.vectorshapes.trait.IShape;
+import com.calpano.vectorshapes.value.SvgLength;
 
 /** A straight line. */
 public final class SvgLine extends SvgElement<SvgLine>
@@ -27,6 +28,11 @@ public final class SvgLine extends SvgElement<SvgLine>
         return set(SvgAttributes.X1, value);
     }
 
+    /** The start. */
+    public SvgLine x1(SvgLength value) {
+        return length(SvgAttributes.X1, value);
+    }
+
     /** The start. 0 if not set. */
     public double y1() {
         return number(SvgAttributes.Y1, 0);
@@ -35,6 +41,11 @@ public final class SvgLine extends SvgElement<SvgLine>
     /** The start. */
     public SvgLine y1(double value) {
         return set(SvgAttributes.Y1, value);
+    }
+
+    /** The start. */
+    public SvgLine y1(SvgLength value) {
+        return length(SvgAttributes.Y1, value);
     }
 
     /** The end. 0 if not set. */
@@ -47,6 +58,11 @@ public final class SvgLine extends SvgElement<SvgLine>
         return set(SvgAttributes.X2, value);
     }
 
+    /** The end. */
+    public SvgLine x2(SvgLength value) {
+        return length(SvgAttributes.X2, value);
+    }
+
     /** The end. 0 if not set. */
     public double y2() {
         return number(SvgAttributes.Y2, 0);
@@ -55,5 +71,10 @@ public final class SvgLine extends SvgElement<SvgLine>
     /** The end. */
     public SvgLine y2(double value) {
         return set(SvgAttributes.Y2, value);
+    }
+
+    /** The end. */
+    public SvgLine y2(SvgLength value) {
+        return length(SvgAttributes.Y2, value);
     }
 }

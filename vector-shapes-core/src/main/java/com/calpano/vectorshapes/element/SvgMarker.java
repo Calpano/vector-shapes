@@ -9,6 +9,7 @@ import com.calpano.vectorshapes.trait.IProperties;
 import com.calpano.vectorshapes.trait.IViewBox;
 import com.calpano.vectorshapes.value.Keywords.MarkerUnits;
 import com.calpano.vectorshapes.value.Keywords.Overflow;
+import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.value.SvgOrient;
 
 /** A symbol at the points of the outlines that refer to it by {@code markerStart}, {@code markerMid} or {@code markerEnd}: arrow heads, for instance. */
@@ -34,6 +35,11 @@ public final class SvgMarker extends SvgElement<SvgMarker>
         return set(SvgAttributes.REF_X, value);
     }
 
+    /** The place in the marker that is put on the point. */
+    public SvgMarker refX(SvgLength value) {
+        return length(SvgAttributes.REF_X, value);
+    }
+
     /** The place in the marker that is put on the point. 0 if not set. */
     public double refY() {
         return number(SvgAttributes.REF_Y, 0);
@@ -42,6 +48,11 @@ public final class SvgMarker extends SvgElement<SvgMarker>
     /** The place in the marker that is put on the point. */
     public SvgMarker refY(double value) {
         return set(SvgAttributes.REF_Y, value);
+    }
+
+    /** The place in the marker that is put on the point. */
+    public SvgMarker refY(SvgLength value) {
+        return length(SvgAttributes.REF_Y, value);
     }
 
     /** The width. 3 if not set. */
@@ -54,6 +65,11 @@ public final class SvgMarker extends SvgElement<SvgMarker>
         return set(SvgAttributes.MARKER_WIDTH, value);
     }
 
+    /** The width. */
+    public SvgMarker markerWidth(SvgLength value) {
+        return length(SvgAttributes.MARKER_WIDTH, value);
+    }
+
     /** The height. 3 if not set. */
     public double markerHeight() {
         return number(SvgAttributes.MARKER_HEIGHT, 3);
@@ -62,6 +78,11 @@ public final class SvgMarker extends SvgElement<SvgMarker>
     /** The height. */
     public SvgMarker markerHeight(double value) {
         return set(SvgAttributes.MARKER_HEIGHT, value);
+    }
+
+    /** The height. */
+    public SvgMarker markerHeight(SvgLength value) {
+        return length(SvgAttributes.MARKER_HEIGHT, value);
     }
 
     /** What the size refers to. The stroke width if not set. Null if not set. */

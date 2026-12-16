@@ -8,10 +8,10 @@ import com.calpano.vectorshapes.value.IColor;
 import com.calpano.vectorshapes.value.IKeyword;
 import com.calpano.vectorshapes.value.IPaint;
 import com.calpano.vectorshapes.value.Keywords.Align;
+import com.calpano.vectorshapes.value.Keywords.TextDecoration;
 import com.calpano.vectorshapes.value.SvgAspectRatio;
 import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.value.SvgOrient;
-import com.calpano.vectorshapes.value.SvgPathCommand;
 import com.calpano.vectorshapes.value.SvgPathData;
 import com.calpano.vectorshapes.value.SvgPoints;
 import com.calpano.vectorshapes.value.SvgTransform;
@@ -50,7 +50,7 @@ final class SvgValues {
 
     private static final String NUMBER = "[+-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?";
     private static final Pattern NUMBER_PATTERN = Pattern.compile(NUMBER);
-    private static final Pattern LENGTH = Pattern.compile("(" + NUMBER + ")(px|in|cm|mm|pt|pc|%|)");
+    private static final Pattern LENGTH = Pattern.compile("(" + NUMBER + ")(px|in|cm|mm|pt|pc|em|ex|%|)");
     private static final Pattern SEPARATOR = Pattern.compile("[ \t\n\r]*,?[ \t\n\r]*");
     private static final Pattern STEP = Pattern.compile("[ \t\n\r,]*([a-zA-Z]+)[ \t\n\r]*\\(([^()]*)\\)[ \t\n\r]*");
     private static final Map<String, Set<Integer>> STEPS = Map.of("matrix", Set.of(6), "translate", Set.of(1, 2),
@@ -111,7 +111,9 @@ final class SvgValues {
                 return tag.equals("feColorMatrix") ? "COLOR_MATRIX_VALUES" : "VALUES";
             case "x":
             case "y":
-                return name.toUpperCase() + (tag.equals("text") ? "_LIST" : "");
+            case "dx":
+            case "dy":
+                return name.toUpperCase() + (tag.equals("text") || tag.equals("tspan") ? "_LIST" : "");
             case "type":
                 if (tag.startsWith("feFunc")) {
                     return "TRANSFER_TYPE";
@@ -132,18 +134,18 @@ final class SvgValues {
         try {
             return typed.type() instanceof ParameterizedType list
                     ? readList(typed, list.getActualTypeArguments()[0] == Double.class, text)
-                    : readOne((Class<?>) typed.type(), text.trim(), text);
+                    : readOne((Class<?>) typed.type(), typed.attribute().isLength(), text.trim(), text);
         } catch (IllegalArgumentException e) {
             return null;
         }
     }
 
-    private static Object readOne(Class<?> type, String text, String untrimmed) {
+    private static Object readOne(Class<?> type, boolean isLength, String text, String untrimmed) {
         if (type == String.class) {
             return untrimmed;
         }
         if (type == Double.class) {
-            return NUMBER_PATTERN.matcher(text).matches() ? Double.valueOf(text) : null;
+            return NUMBER_PATTERN.matcher(text).matches() ? Double.valueOf(text) : isLength ? length(text) : null;
         }
         if (type == Boolean.class) {
             return text.equals("true") ? Boolean.TRUE : text.equals("false") ? Boolean.FALSE : null;
@@ -158,10 +160,7 @@ final class SvgValues {
             return IColor.of(text);
         }
         if (type == SvgLength.class) {
-            Matcher m = LENGTH.matcher(text);
-            return m.matches()
-                    ? new SvgLength(Double.parseDouble(m.group(1)), (SvgLength.Unit) keyword(SvgLength.Unit.class, m.group(2)))
-                    : null;
+            return length(text);
         }
         if (type == SvgViewBox.class) {
             List<Double> n = numbers(text);
@@ -184,7 +183,7 @@ final class SvgValues {
             return transform(text);
         }
         if (type == SvgPathData.class) {
-            return path(text);
+            return SvgPathData.of(text);
         }
         throw new AssertionError("no reader for " + type);
     }
@@ -198,11 +197,25 @@ final class SvgValues {
             List<Double> numbers = numbers(semicolons ? text.replace(';', ' ') : text);
             return numbers.isEmpty() ? null : numbers;
         }
+        if (typed.attribute() == SvgAttributes.TEXT_DECORATION) {
+            List<Object> keywords = new ArrayList<>();
+            for (String word : text.trim().split("\\s+")) {
+                keywords.add(keyword(TextDecoration.class, word));
+            }
+            return keywords.contains(null) ? null : keywords;
+        }
         boolean spaces = typed.attribute() == SvgAttributes.CLASS || typed.attribute().name().startsWith("required")
                 && typed.attribute() != SvgAttributes.REQUIRED_FONTS;
         String separator = spaces ? "\\s+" : typed.attribute() == SvgAttributes.VALUES ? "\\s*;\\s*" : "\\s*,\\s*";
         String trimmed = text.trim();
         return trimmed.isEmpty() ? null : Arrays.asList(trimmed.split(separator));
+    }
+
+    private static SvgLength length(String text) {
+        Matcher m = LENGTH.matcher(text);
+        return m.matches()
+                ? new SvgLength(Double.parseDouble(m.group(1)), (SvgLength.Unit) keyword(SvgLength.Unit.class, m.group(2)))
+                : null;
     }
 
     private static Object keyword(Class<?> type, String text) {
@@ -255,41 +268,6 @@ final class SvgValues {
         return result.steps().isEmpty() ? null : result;
     }
 
-    private static SvgPathData path(String text) {
-        SvgPathData result = new SvgPathData();
-        Scanner scanner = new Scanner(text);
-        scanner.space();
-        while (!scanner.atEnd()) {
-            char letter = scanner.letter();
-            SvgPathCommand.Type type = type(Character.toUpperCase(letter));
-            boolean relative = Character.isLowerCase(letter);
-            if (result.commands().isEmpty() && type != SvgPathCommand.Type.MOVE) {
-                throw new IllegalArgumentException("a path must start with a move");
-            }
-            do {
-                List<Double> arguments = new ArrayList<>();
-                for (int i = 0; i < type.argumentCount(); i++) {
-                    scanner.separator();
-                    boolean flag = type == SvgPathCommand.Type.ARC && (i == 3 || i == 4);
-                    arguments.add(flag ? scanner.flag() : scanner.number());
-                }
-                result.commands().add(new SvgPathCommand(type, relative, arguments));
-                type = type == SvgPathCommand.Type.MOVE ? SvgPathCommand.Type.LINE : type;
-                scanner.space();
-            } while (type != SvgPathCommand.Type.CLOSE && !scanner.atEnd() && !scanner.atLetter());
-        }
-        return result.commands().isEmpty() ? null : result;
-    }
-
-    private static SvgPathCommand.Type type(char letter) {
-        for (SvgPathCommand.Type type : SvgPathCommand.Type.values()) {
-            if (type.letter().charAt(0) == letter) {
-                return type;
-            }
-        }
-        throw new IllegalArgumentException("no path command: " + letter);
-    }
-
     /** Takes a text apart from left to right. Every method throws IllegalArgumentException if its part is not there. */
     private static final class Scanner {
 
@@ -308,30 +286,9 @@ final class SvgValues {
             return at == text.length();
         }
 
-        boolean atLetter() {
-            return Character.isLetter(text.charAt(at));
-        }
-
-        void space() {
-            while (!atEnd() && " \t\n\r".indexOf(text.charAt(at)) >= 0) {
-                at++;
-            }
-        }
-
         void separator() {
             separator.find(at);
             at = separator.end();
-        }
-
-        char letter() {
-            return text.charAt(at++);
-        }
-
-        double flag() {
-            if (atEnd() || text.charAt(at) != '0' && text.charAt(at) != '1') {
-                throw new IllegalArgumentException("no flag at " + at);
-            }
-            return text.charAt(at++) - '0';
         }
 
         double number() {

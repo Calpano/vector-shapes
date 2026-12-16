@@ -12,6 +12,7 @@ import com.calpano.vectorshapes.trait.IScripted;
 import com.calpano.vectorshapes.trait.ITextAreaContent;
 import com.calpano.vectorshapes.trait.ITransformable;
 import com.calpano.vectorshapes.value.Keywords.Editable;
+import com.calpano.vectorshapes.value.SvgLength;
 
 /** Text that is wrapped to fit an area. */
 public final class SvgTextArea extends SvgElement<SvgTextArea>
@@ -36,6 +37,11 @@ public final class SvgTextArea extends SvgElement<SvgTextArea>
         return set(SvgAttributes.WIDTH, value);
     }
 
+    /** The width to wrap at; as wide as needed if not set. */
+    public SvgTextArea width(SvgLength value) {
+        return length(SvgAttributes.WIDTH, value);
+    }
+
     /** The height after which text is not shown; unlimited if not set. Null if not set. */
     public Double height() {
         return get(SvgAttributes.HEIGHT);
@@ -44,6 +50,11 @@ public final class SvgTextArea extends SvgElement<SvgTextArea>
     /** The height after which text is not shown; unlimited if not set. */
     public SvgTextArea height(double value) {
         return set(SvgAttributes.HEIGHT, value);
+    }
+
+    /** The height after which text is not shown; unlimited if not set. */
+    public SvgTextArea height(SvgLength value) {
+        return length(SvgAttributes.HEIGHT, value);
     }
 
     /** Whether the user can edit the text. Null if not set. */

@@ -18,10 +18,16 @@ import com.calpano.vectorshapes.element.SvgPolygon;
 import com.calpano.vectorshapes.element.SvgRadialGradient;
 import com.calpano.vectorshapes.element.SvgRect;
 import com.calpano.vectorshapes.element.SvgRoot;
+import com.calpano.vectorshapes.element.SvgStop;
+import com.calpano.vectorshapes.element.SvgText;
+import com.calpano.vectorshapes.element.SvgTspan;
 import com.calpano.vectorshapes.value.Keywords.FilterInput;
 import com.calpano.vectorshapes.value.Keywords.FontWeight;
+import com.calpano.vectorshapes.value.Keywords.LengthAdjust;
 import com.calpano.vectorshapes.value.Keywords.SpreadMethod;
+import com.calpano.vectorshapes.value.Keywords.TextDecoration;
 import com.calpano.vectorshapes.value.Keywords.Units;
+import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.value.SvgOrient;
 import com.calpano.vectorshapes.value.SvgPathCommand;
 import com.calpano.vectorshapes.value.SvgPathData;
@@ -31,12 +37,15 @@ import com.calpano.vectorshapes.write.SvgWriter;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Building a drawing and changing it afterwards. */
 class SvgModelTest {
+
+    private static final SvgWriter WRITER = SvgWriter.COMPACT.withNamespaces(false);
 
     @Test
     void addReturnsTheChildAndTheConsumerSeesItAttached() {
@@ -240,5 +249,52 @@ class SvgModelTest {
         assertThat(text.characters()).isEqualTo("Hello big world");
         text.characters("new");
         assertThat(text.children()).hasSize(1);
+    }
+
+    @Test
+    void lengthsKeepTheirUnit() {
+        SvgRect rect = new SvgRect().width(SvgLength.percent(50)).height(SvgLength.mm(25.4)).x(SvgLength.px(3)).y(4);
+        assertThat(WRITER.write(rect)).isEqualTo("<rect width=\"50%\" height=\"25.4mm\" x=\"3px\" y=\"4\"/>");
+        assertThat(rect.x()).isEqualTo(3.0);
+        assertThat(rect.height()).isWithin(1e-9).of(96);
+        assertThat(rect.get(SvgAttributes.WIDTH)).isNull();
+        assertThat(rect.length(SvgAttributes.WIDTH)).isEqualTo(SvgLength.percent(50));
+        assertThat(rect.length(SvgAttributes.Y)).isEqualTo(SvgLength.user(4));
+        assertThat(rect.length(SvgAttributes.RX)).isNull();
+        assertThat(rect.copy().attribute("width")).isEqualTo("50%");
+        assertThat(rect.width(7).attribute("width")).isEqualTo("7");
+        assertThat(rect.width((SvgLength) null).has(SvgAttributes.WIDTH)).isFalse();
+        assertThat(new SvgText().fontSize(SvgLength.em(1.5)).attribute("font-size")).isEqualTo("1.5em");
+        assertThat(new SvgStop().offset(SvgLength.percent(25)).offset()).isEqualTo(0.25);
+        assertThrows(IllegalArgumentException.class, () -> rect.length(SvgAttributes.OPACITY, SvgLength.percent(50)));
+    }
+
+    @Test
+    void textIsFittedAndDecorated() {
+        SvgTspan run = new SvgTspan().x(5).dy(0, 1).textLength(42.5).lengthAdjust(LengthAdjust.SPACING_AND_GLYPHS)
+                .textDecoration(TextDecoration.UNDERLINE, TextDecoration.LINE_THROUGH);
+        assertThat(WRITER.write(run)).isEqualTo("<tspan x=\"5\" dy=\"0,1\" textLength=\"42.5\""
+                + " lengthAdjust=\"spacingAndGlyphs\" text-decoration=\"underline line-through\"/>");
+        assertThat(run.textDecoration()).containsExactly(TextDecoration.UNDERLINE, TextDecoration.LINE_THROUGH).inOrder();
+        assertThat(run.textLength()).isEqualTo(42.5);
+    }
+
+    @Test
+    void readsPathData() {
+        Map<String, String> written = Map.of(
+                "M0 0h8v4z", "M0 0 h8 v4 z",
+                " m 1,2 3,4 5,6 Z ", "m1 2 l3 4 l5 6 Z",
+                "M1 2 3 4", "M1 2 L3 4",
+                "M.5.5-1-2", "M0.5 0.5 L-1 -2",
+                "M0 0a1 2 30 0110-5 1 2 30 1 0,3,4", "M0 0 a1 2 30 0 1 10 -5 a1 2 30 1 0 3 4",
+                "M1e1-2E-1zm1 1", "M10 -0.2 z m1 1",
+                "M0 0C1 2 3 4 5 6S1 2 3 4Q1 2 3 4T5 6", "M0 0 C1 2 3 4 5 6 S1 2 3 4 Q1 2 3 4 T5 6",
+                "", "");
+        written.forEach((text, expected) -> assertThat(new SvgPath().d(text).attribute("d")).isEqualTo(expected));
+        assertThat(new SvgG().addPath("M0 0h8").d().commands()).hasSize(2);
+        for (String bad : List.of("L1 2", "M", "M1", "M1 2 3", "M1,,2", "M1 2,", "M0 0 X", "M0 0a1 1 0 2 0 1 1", "none",
+                "M0 0z1", "M1e30 0", "M0 0 L NaN 1", "Mé")) {
+            assertThrows(IllegalArgumentException.class, () -> SvgPathData.of(bad), bad);
+        }
     }
 }

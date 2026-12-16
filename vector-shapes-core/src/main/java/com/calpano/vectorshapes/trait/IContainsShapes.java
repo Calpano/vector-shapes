@@ -138,6 +138,11 @@ public interface IContainsShapes<S extends IElement<S>> extends IElement<S> {
         return addPath().d(d);
     }
 
+    /** Appends a path and returns it. Read by {@link SvgPathData#of}. */
+    default SvgPath addPath(String d) throws IllegalArgumentException {
+        return addPath(SvgPathData.of(d));
+    }
+
     /** Appends {@code text} and returns it. */
     default SvgText addText() {
         return add(new SvgText());

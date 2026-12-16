@@ -4,12 +4,13 @@ import com.calpano.vectorshapes.value.IKeyword;
 import com.calpano.vectorshapes.value.ISvgValue;
 import com.calpano.vectorshapes.write.SvgNumberFormat;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** An attribute name with the Java type of its values. {@link SvgAttributes} has all that the model knows. */
 public final class SvgAttribute<T> {
 
-    private enum Kind { NUMBER, NUMBERS, TEXT, TEXTS, FLAG, KEYWORD, VALUE }
+    private enum Kind { NUMBER, LENGTH, NUMBERS, TEXT, TEXTS, FLAG, KEYWORD, KEYWORDS, VALUE }
 
     private final String name;
     private final Kind kind;
@@ -23,6 +24,11 @@ public final class SvgAttribute<T> {
 
     public static SvgAttribute<Double> number(String name) {
         return new SvgAttribute<>(name, Kind.NUMBER, null);
+    }
+
+    /** A number of user units, which may also be written with another unit, see {@code IElement.length}. */
+    public static SvgAttribute<Double> length(String name) {
+        return new SvgAttribute<>(name, Kind.LENGTH, null);
     }
 
     /** A list of numbers; an empty one is written as {@code none}. */
@@ -46,6 +52,10 @@ public final class SvgAttribute<T> {
         return new SvgAttribute<>(name, Kind.KEYWORD, null);
     }
 
+    public static <K extends IKeyword> SvgAttribute<List<K>> keywords(String name, String separator) {
+        return new SvgAttribute<>(name, Kind.KEYWORDS, separator);
+    }
+
     public static <V extends ISvgValue> SvgAttribute<V> value(String name) {
         return new SvgAttribute<>(name, Kind.VALUE, null);
     }
@@ -55,11 +65,17 @@ public final class SvgAttribute<T> {
         return name;
     }
 
+    /** Whether the value may have a unit. */
+    public boolean isLength() {
+        return kind == Kind.LENGTH;
+    }
+
     /** The value as attribute text, not yet XML-escaped. */
     @SuppressWarnings("unchecked")
     public String toSvg(T value, SvgNumberFormat format) {
         switch (kind) {
             case NUMBER:
+            case LENGTH:
                 return format.format((Double) value);
             case NUMBERS:
                 List<Double> numbers = (List<Double>) value;
@@ -70,6 +86,12 @@ public final class SvgAttribute<T> {
                 return (Boolean) value ? "true" : "false";
             case KEYWORD:
                 return ((IKeyword) value).keyword();
+            case KEYWORDS:
+                List<String> keywords = new ArrayList<>();
+                for (IKeyword keyword : (List<IKeyword>) value) {
+                    keywords.add(keyword.keyword());
+                }
+                return String.join(separator, keywords);
             case VALUE:
                 return ((ISvgValue) value).toSvg(format);
             case TEXT:
@@ -87,6 +109,7 @@ public final class SvgAttribute<T> {
     public T checked(T value) throws IllegalArgumentException {
         switch (kind) {
             case NUMBER:
+            case LENGTH:
                 SvgNumberFormat.check((Double) value);
                 return value;
             case NUMBERS:
@@ -96,6 +119,8 @@ public final class SvgAttribute<T> {
                 return (T) List.copyOf((List<Double>) value);
             case TEXTS:
                 return (T) List.copyOf((List<String>) value);
+            case KEYWORDS:
+                return (T) List.copyOf((List<IKeyword>) value);
             default:
                 return value;
         }

@@ -22,13 +22,16 @@ import com.calpano.vectorshapes.value.Keywords.CompositeOperator;
 import com.calpano.vectorshapes.value.Keywords.FillRule;
 import com.calpano.vectorshapes.value.Keywords.FilterInput;
 import com.calpano.vectorshapes.value.Keywords.FontWeight;
+import com.calpano.vectorshapes.value.Keywords.LengthAdjust;
 import com.calpano.vectorshapes.value.Keywords.LineCap;
 import com.calpano.vectorshapes.value.Keywords.LineJoin;
 import com.calpano.vectorshapes.value.Keywords.SpreadMethod;
 import com.calpano.vectorshapes.value.Keywords.TextAnchor;
+import com.calpano.vectorshapes.value.Keywords.TextDecoration;
 import com.calpano.vectorshapes.value.Keywords.Units;
 import com.calpano.vectorshapes.value.SvgAspectRatio;
 import com.calpano.vectorshapes.value.SvgColor;
+import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.value.SvgOrient;
 import com.calpano.vectorshapes.value.SvgPathData;
 import com.calpano.vectorshapes.write.SvgNumberFormat;
@@ -85,6 +88,12 @@ public final class Showcase {
         svg.addRect(225, 200, 40, 30).fill(steep);
         svg.addText(160, 30, "Grüße 🌞 ").textAnchor(TextAnchor.MIDDLE).fontSize(18)
                 .fontFamily("'DejaVu Sans', sans-serif").addTspan("vector").fontWeight(FontWeight.BOLD);
+        svg.addPath("M280 10h8v4zm12 0a4 4 0 118 0 4 4 0 01-8 0M.5.5-1e1-2").stroke("navy").strokeWidth(SvgLength.mm(0.3));
+        svg.addG(g -> g.transform(t -> t.scale(1 / 30000.0).scale(30000)))
+                .addRect(0, 0, 1, 1).width(SvgLength.percent(10)).height(SvgLength.em(0.5));
+        svg.addText(10, 20, "").fontSize(SvgLength.pt(9)).addTspan("fitted").dx(1, 0.5).textLength(60)
+                .lengthAdjust(LengthAdjust.SPACING_AND_GLYPHS)
+                .textDecoration(TextDecoration.UNDERLINE, TextDecoration.LINE_THROUGH);
         effects(svg);
         return svg;
     }

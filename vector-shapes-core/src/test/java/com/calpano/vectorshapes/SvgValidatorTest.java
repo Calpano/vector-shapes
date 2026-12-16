@@ -10,7 +10,9 @@ import com.calpano.vectorshapes.spec.SvgProblem;
 import com.calpano.vectorshapes.spec.SvgProfile;
 import com.calpano.vectorshapes.spec.SvgValidator;
 import com.calpano.vectorshapes.value.Keywords.FilterInput;
+import com.calpano.vectorshapes.value.Keywords.TextDecoration;
 import com.calpano.vectorshapes.value.SvgColor;
+import com.calpano.vectorshapes.value.SvgLength;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -121,5 +123,20 @@ class SvgValidatorTest {
         SvgRoot svg = new SvgRoot();
         svg.addPath(p -> p.d(d -> d.lineTo(1, 1)));
         assertThat(problems(svg)).containsExactly("path: path data must start with a move");
+    }
+
+    @Test
+    void tinyHasUnitsOnlyOnTheDrawing() {
+        SvgRoot svg = new SvgRoot().width(SvgLength.mm(10)).height(SvgLength.percent(50));
+        svg.addRect(0, 0, 1, 1).width(SvgLength.px(5));
+        svg.addText(0, 0, "a").textLength(5).textDecoration(TextDecoration.UNDERLINE).addTspan("b").textLength(3);
+        assertThat(problems(svg)).isEmpty();
+        assertThat(SvgValidator.validate(svg, SvgProfile.TINY).stream().map(SvgProblem::toString).toList())
+                .containsExactly("rect: this unit is not in SVG Tiny: width",
+                        "text: attribute is not allowed here: textLength",
+                        "text: attribute is not allowed here: text-decoration",
+                        "tspan: attribute is not allowed here: textLength");
+        svg.width(SvgLength.em(3));
+        assertThat(SvgValidator.validate(svg, SvgProfile.TINY)).hasSize(5);
     }
 }

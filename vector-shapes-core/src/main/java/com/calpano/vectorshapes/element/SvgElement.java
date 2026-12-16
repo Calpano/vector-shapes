@@ -2,6 +2,7 @@ package com.calpano.vectorshapes.element;
 
 import com.calpano.vectorshapes.attribute.SvgAttribute;
 import com.calpano.vectorshapes.trait.ICoreAttributes;
+import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.write.SvgNumberFormat;
 
 import java.util.ArrayList;
@@ -19,14 +20,17 @@ import java.util.function.Predicate;
  */
 public abstract class SvgElement<S extends SvgElement<S>> extends SvgNode implements ICoreAttributes<S> {
 
-    /** One set attribute: either a typed value or raw text. */
-    private record Entry<T>(SvgAttribute<T> attribute, T value, String raw) {
+    /** One set attribute: a typed value, raw text, or a length, with its value in user units if it has one. */
+    private record Entry<T>(SvgAttribute<T> attribute, T value, String raw, SvgLength length) {
 
         Entry<T> copy() {
-            return value == null ? this : new Entry<>(attribute, attribute.copy(value), null);
+            return value == null ? this : new Entry<>(attribute, attribute.copy(value), null, length);
         }
 
         String toSvg(SvgNumberFormat format) {
+            if (length != null) {
+                return length.toSvg(format);
+            }
             return value == null ? raw : attribute.toSvg(value, format);
         }
     }
@@ -65,8 +69,30 @@ public abstract class SvgElement<S extends SvgElement<S>> extends SvgNode implem
         if (value == null) {
             return unset(attribute);
         }
-        attributes.put(attribute.name(), new Entry<>(attribute, attribute.checked(value), null));
+        attributes.put(attribute.name(), new Entry<>(attribute, attribute.checked(value), null, null));
         return self();
+    }
+
+    @Override
+    public S length(SvgAttribute<Double> attribute, SvgLength value) throws IllegalArgumentException {
+        if (!attribute.isLength()) {
+            throw new IllegalArgumentException("takes no unit: " + attribute);
+        }
+        if (value == null) {
+            return unset(attribute);
+        }
+        attributes.put(attribute.name(), new Entry<>(attribute, value.userUnits(), null, value));
+        return self();
+    }
+
+    @Override
+    public SvgLength length(SvgAttribute<Double> attribute) {
+        Entry<?> entry = attributes.get(attribute.name());
+        if (entry == null || entry.attribute() != attribute) {
+            return null;
+        }
+        Double number = get(attribute);
+        return entry.length() != null || number == null ? entry.length() : SvgLength.user(number);
     }
 
     @Override
@@ -74,7 +100,7 @@ public abstract class SvgElement<S extends SvgElement<S>> extends SvgNode implem
         if (text == null) {
             return unset(attribute);
         }
-        attributes.put(attribute.name(), new Entry<>(attribute, null, text));
+        attributes.put(attribute.name(), new Entry<>(attribute, null, text, null));
         return self();
     }
 
@@ -103,6 +129,15 @@ public abstract class SvgElement<S extends SvgElement<S>> extends SvgNode implem
     public String attributeText(String name, SvgNumberFormat format) {
         Entry<?> entry = attributes.get(name);
         return entry == null ? null : entry.toSvg(format);
+    }
+
+    /** The number and unit of any attribute that was set to a length, or null. */
+    public SvgLength lengthOf(String name) {
+        Entry<?> entry = attributes.get(name);
+        if (entry == null) {
+            return null;
+        }
+        return entry.value() instanceof SvgLength length ? length : entry.length();
     }
 
     /** The names of all set attributes, in the order they were first set. */

@@ -2,6 +2,7 @@ package com.calpano.vectorshapes.element;
 
 import com.calpano.vectorshapes.attribute.SvgAttributes;
 import com.calpano.vectorshapes.trait.IShape;
+import com.calpano.vectorshapes.value.SvgLength;
 
 /** An ellipse. */
 public final class SvgEllipse extends SvgElement<SvgEllipse>
@@ -26,6 +27,11 @@ public final class SvgEllipse extends SvgElement<SvgEllipse>
         return set(SvgAttributes.CX, value);
     }
 
+    /** The center. */
+    public SvgEllipse cx(SvgLength value) {
+        return length(SvgAttributes.CX, value);
+    }
+
     /** The center. 0 if not set. */
     public double cy() {
         return number(SvgAttributes.CY, 0);
@@ -34,6 +40,11 @@ public final class SvgEllipse extends SvgElement<SvgEllipse>
     /** The center. */
     public SvgEllipse cy(double value) {
         return set(SvgAttributes.CY, value);
+    }
+
+    /** The center. */
+    public SvgEllipse cy(SvgLength value) {
+        return length(SvgAttributes.CY, value);
     }
 
     /** The horizontal radius. 0 if not set. */
@@ -46,6 +57,11 @@ public final class SvgEllipse extends SvgElement<SvgEllipse>
         return set(SvgAttributes.RX, value);
     }
 
+    /** The horizontal radius. */
+    public SvgEllipse rx(SvgLength value) {
+        return length(SvgAttributes.RX, value);
+    }
+
     /** The vertical radius. 0 if not set. */
     public double ry() {
         return number(SvgAttributes.RY, 0);
@@ -54,5 +70,10 @@ public final class SvgEllipse extends SvgElement<SvgEllipse>
     /** The vertical radius. */
     public SvgEllipse ry(double value) {
         return set(SvgAttributes.RY, value);
+    }
+
+    /** The vertical radius. */
+    public SvgEllipse ry(SvgLength value) {
+        return length(SvgAttributes.RY, value);
     }
 }
