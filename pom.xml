@@ -12,6 +12,14 @@
   <name>vector-shapes</name>
   <description>SVG Tiny 1.2, arcs, opacity and full gradients as a mutable in-memory model in plain Java, rendered to SVG strings, compilable to JavaScript by J2CL.</description>
 
+  <licenses>
+    <license>
+      <name>Proprietary, all rights reserved by Max Voelkel</name>
+      <distribution>manual</distribution>
+      <comments>Closed source. See the file LICENSE.</comments>
+    </license>
+  </licenses>
+
   <modules>
     <module>vector-shapes-api</module>
     <module>vector-shapes-svg</module>

@@ -178,3 +178,10 @@ The test demands that every file can be read, that a second round trip changes n
 Four files come out byte-identical.
 The others mostly differ in what the model does not keep: the XML declaration, line breaks between attributes, `#FFF` for `#ffffff`, the layout of path data, and decimals beyond the sixth.
 `target/corpus-report.adoc` has the counts, and lists which values stayed text and which elements and attributes the model does not know.
+
+[[license]]
+== License
+
+Closed source. Copyright (c) 2026 Max Voelkel, all rights reserved, see link:LICENSE[].
+The jars contain the sources, as J2CL needs them, so whoever gets a jar gets the source code too.
+The test files of others, that is the <<corpus>> and the W3C's schemas, keep their own licenses.
