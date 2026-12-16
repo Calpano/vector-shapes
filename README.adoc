@@ -150,7 +150,7 @@ Their jars have the sources that J2CL needs.
 For SVG Tiny, each element must have exactly the attributes and children of W3C's link:https://www.w3.org/TR/SVGTiny12/elementTable.html[element table].
 The output of every setter, with every keyword, must be valid in W3C's RelaxNG schema of SVG Tiny 1.2, or in that of SVG 1.1 for what goes beyond.
 The 30 added elements are also compared with the SVG 1.1 schema for the children and attributes they allow.
-* `CorpusTest` reads 500 SVG files from GitHub, writes them again and compares the bytes, see <<corpus>>.
+* `CorpusTest` reads 487 SVG files from GitHub, writes them again and compares the bytes, see <<corpus>>.
 * `showcase.test.js` runs a drawing in Node, compiled by J2CL and Closure's advanced optimizations, and compares it byte by byte with the JVM's output.
 
 .Known deviations of the SVG Tiny schema from the specification's text
@@ -160,10 +160,14 @@ The 30 added elements are also compared with the SVG 1.1 schema for the children
 [[corpus]]
 === The Corpus
 
-`vector-shapes-svg/src/test/resources/corpus` has 500 SVG files from 472 GitHub repositories, as they were downloaded.
+IMPORTANT: The SVG files of the corpus are published here only to test SVG features, not for any other use.
+They are not covered by the license of this project, see link:vector-shapes-svg/src/test/resources/corpus/README.adoc[the note in their folder].
+
+`vector-shapes-svg/src/test/resources/corpus` has 487 SVG files from 459 GitHub repositories, as they were downloaded.
 Each `foo.svg` has a `foo.meta.ddot`, in link:https://ddot.it[ddot.it] syntax, with its source URL at a fixed commit, repository, license, copyright, time and checksum.
+`foo.license.txt` is the license text of that repository at the same commit, and `foo.notice.txt` its notice, if the license is Apache-2.0 and there is one.
 Only repositories with a permissive license were used.
-That is the license of the repository; whether it covers each file in it, logos above all, was not checked.
+That is the license of the repository. Files whose own text names another license or rights holder were removed; whether the license covers each of the others, logos above all, was not checked.
 
 [source,console]
 ----

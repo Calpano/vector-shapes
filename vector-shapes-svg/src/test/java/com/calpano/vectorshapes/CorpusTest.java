@@ -37,7 +37,7 @@ import static com.google.common.truth.Truth.assertWithMessage;
  */
 class CorpusTest {
 
-    private static final int FILES = 500;
+    private static final int FILES = 487;
     private static final Pattern ENCODING = Pattern.compile("^<\\?xml[^>]*encoding=[\"']([\\w.-]+)[\"']");
     private static final Pattern META = Pattern.compile("^(?:ddot\\.it/this )?\\.\\. ?([a-z0-9 ]+?) ?\\.\\. (.+)$");
 
@@ -124,11 +124,14 @@ class CorpusTest {
     }
 
     @Test
-    void everyFileHasItsOrigin() throws Exception {
+    void everyFileHasItsOriginAndLicense() throws Exception {
         assertThat(files(".svg").size()).isEqualTo(FILES);
         assertThat(files(".meta.ddot").size()).isEqualTo(FILES);
+        assertThat(files(".license.txt").size()).isEqualTo(FILES);
         for (Case c : CASES) {
             Map<String, String> meta = meta(c.file());
+            Path license = c.file().resolveSibling(c.name().replace(".svg", ".license.txt"));
+            assertWithMessage(c.name()).that(Files.readString(license, StandardCharsets.ISO_8859_1)).isNotEmpty();
             assertWithMessage(c.name()).that(meta.keySet())
                     .containsAtLeast("source", "repository", "retrieved", "license", "license file", "sha256");
             assertWithMessage(c.name()).that(meta.get("sha256")).isEqualTo(sha256(c.bytes()));
@@ -183,8 +186,8 @@ class CorpusTest {
     void asManyFilesAreIdenticalAsBefore() {
         assertThat(CASES.stream().filter(Case::isIdentical).count()).isAtLeast(4);
         assertThat(CASES.stream().filter(Case::isIdenticalRoot).count()).isAtLeast(17);
-        assertThat(CASES.stream().filter(c -> c.literal().equals(c.drawing().rootXml())).count()).isAtLeast(181);
-        assertThat(attributes(Fate.TYPED).count()).isAtLeast(76_122);
+        assertThat(CASES.stream().filter(c -> c.literal().equals(c.drawing().rootXml())).count()).isAtLeast(175);
+        assertThat(attributes(Fate.TYPED).count()).isAtLeast(73_618);
     }
 
     private static String report() {

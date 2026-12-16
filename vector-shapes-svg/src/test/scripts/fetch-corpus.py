@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Downloads SVG files from openly licensed GitHub repositories, with a .meta.ddot for each.
+"""Downloads SVG files from openly licensed GitHub repositories.
+
+Each foo.svg gets a foo.meta.ddot, a foo.license.txt with the license text of its repository at the same commit,
+and a foo.notice.txt if the license is Apache-2.0 and the repository has a NOTICE.
 
 Usage: fetch-corpus.py <corpus directory> [count]
 
-Needs a logged-in gh. Continues a corpus that is already there: existing files are never changed.
-A file is taken if its repository has one of LICENSES, it is well-formed XML with an svg root, and it is new.
+Needs a logged-in gh. Continues a corpus that is already there: existing files are never changed, missing license texts are added.
+A file is taken if its repository has one of LICENSES, it is well-formed XML with an svg root, it is new,
+and its text says nothing about a license or rights of its own.
 """
 import base64, datetime, hashlib, json, pathlib, re, subprocess, sys, time
 import urllib.parse, urllib.request
@@ -12,6 +16,9 @@ import xml.etree.ElementTree as ElementTree
 
 LICENSES = {"MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "Zlib", "BSL-1.0",
             "CC0-1.0", "CC-BY-4.0", "Unlicense", "WTFPL"}
+OWN_RIGHTS = re.compile(
+    rb"creativecommons\.org/licenses|creative commons|licen[sc]ed (by|under)|<!--[^>]*licen[sc]e|-License\b"
+    rb"|commercial license|copyright|\(c\) ?\d{4}|\xc2\xa9|<dc:rights>|for distribution", re.I)
 MAX_BYTES = 100_000
 MAX_PER_REPOSITORY = 2
 PAGES = 2
@@ -69,6 +76,28 @@ def license_of(repository, cache={}):
     return cache[repository]
 
 
+def add_license_texts(svg, repository, commit, spdx):
+    """Writes the license text, and the notice if there is one, next to the file. Returns whether there is a text."""
+    at_commit = api(f"repos/{repository}/license?ref={commit}")
+    answer = at_commit or api(f"repos/{repository}/license")
+    if not (answer or {}).get("content"):
+        print("  no license text:", svg.name, file=sys.stderr)
+        return False
+    found = (answer.get("license") or {}).get("spdx_id")
+    if not at_commit or found != spdx:
+        print(f"  check license: {svg.name} {spdx}, now {found}, at commit: {bool(at_commit)}", file=sys.stderr)
+    if spdx == "Apache-2.0":
+        for entry in api(f"repos/{repository}/contents?ref={commit}") or ():
+            if entry["type"] == "file" and re.fullmatch(r"NOTICE(\.\w+)?", entry["name"], re.I):
+                svg.with_suffix(".notice.txt").write_bytes(download(entry["download_url"]))
+    svg.with_suffix(".license.txt").write_bytes(base64.b64decode(answer["content"]))
+    return True
+
+
+def commit_of(url):
+    return re.search(r"/blob/([0-9a-f]{40})/", url)[1]
+
+
 def download(url):
     request = urllib.request.Request(url, headers={"User-Agent": "svg-corpus-fetcher"})
     with urllib.request.urlopen(request, timeout=30) as response:
@@ -81,6 +110,8 @@ def refusal(data, hashes):
         return "too big"
     if hashlib.sha256(data).hexdigest() in hashes:
         return "duplicate"
+    if OWN_RIGHTS.search(data):
+        return "names a license or rights of its own"
     try:
         root = ElementTree.fromstring(data)
     except (ElementTree.ParseError, ValueError, LookupError) as e:
@@ -103,8 +134,12 @@ def main():
         sources.add(re.search(r"\.\. source \.\. (\S+)", text)[1])
         hashes.add(re.search(r"\.\.sha256\.\. (\S+)", text)[1])
         repository = re.search(r"\.\.repository\.\. https://github.com/(\S+)", text)[1]
+        svg = meta.with_name(meta.name.replace(".meta.ddot", ".svg"))
+        if not svg.with_suffix(".license.txt").exists():
+            add_license_texts(svg, repository, commit_of(text), re.search(r"\.\.license\.\. (\S+)", text)[1])
         per_repository[repository] = per_repository.get(repository, 0) + 1
     number = len(sources)
+    last = max((int(meta.name[:4]) for meta in corpus.glob("*.meta.ddot")), default=0)
     for query, item in candidates() if number < count else ():
         repository, url = item["repository"]["full_name"], item["html_url"]
         if url in sources or per_repository.get(repository, 0) >= MAX_PER_REPOSITORY or not is_plain(url):
@@ -125,11 +160,8 @@ def main():
             continue
         spdx, license_url, copyright = license
         sha = hashlib.sha256(data).hexdigest()
-        hashes.add(sha)
-        per_repository[repository] = per_repository.get(repository, 0) + 1
-        number += 1
         slug = re.sub(r"[^a-z0-9]+", "-", pathlib.PurePosixPath(item["path"]).stem.lower()).strip("-")[:40].strip("-")
-        name = f"{number:04d}-{slug}" if slug else f"{number:04d}"
+        name = f"{last + 1:04d}-{slug}" if slug else f"{last + 1:04d}"
         now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         lines = [f"ddot.it/this .. source .. {url}", f"..repository.. https://github.com/{repository}",
                  f"..retrieved.. {now}", f"..license.. {spdx}", f"..license file.. {license_url}"]
@@ -138,8 +170,14 @@ def main():
         if copyright and is_plain(copyright):
             lines.append(f"..copyright.. {copyright}")
         lines += [f"..found by.. {query}", f"..sha256.. {sha}"]
+        if not add_license_texts(corpus / f"{name}.svg", repository, commit_of(url), spdx):
+            continue
         (corpus / f"{name}.svg").write_bytes(data)
         (corpus / f"{name}.meta.ddot").write_text("\n".join(lines) + "\n", "utf-8")
+        hashes.add(sha)
+        per_repository[repository] = per_repository.get(repository, 0) + 1
+        number += 1
+        last += 1
         if number >= count:
             break
     print(f"{number} files", file=sys.stderr)
