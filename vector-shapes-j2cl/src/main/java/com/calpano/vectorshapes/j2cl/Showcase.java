@@ -1,5 +1,7 @@
 package com.calpano.vectorshapes.j2cl;
 
+import com.calpano.vectorshapes.api.NumberFormat;
+import com.calpano.vectorshapes.api.Path;
 import com.calpano.vectorshapes.element.SvgClipPath;
 import com.calpano.vectorshapes.element.SvgFeFlood;
 import com.calpano.vectorshapes.element.SvgFeOffset;
@@ -33,8 +35,6 @@ import com.calpano.vectorshapes.value.SvgAspectRatio;
 import com.calpano.vectorshapes.value.SvgColor;
 import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.value.SvgOrient;
-import com.calpano.vectorshapes.value.SvgPathData;
-import com.calpano.vectorshapes.write.SvgNumberFormat;
 import com.calpano.vectorshapes.write.SvgWriter;
 import jsinterop.annotations.JsType;
 
@@ -56,7 +56,7 @@ public final class Showcase {
 
         svg.addRect(0, 0, 320, 240).fill(sky);
         svg.addCircle(250, 60, 30).fill(sun).addAnimateMotion(a -> a.path(
-                new SvgPathData().moveTo(0, 0).quadraticBy(-100, -40, -200, 0))
+                new Path().moveTo(0, 0).quadraticBy(-100, -40, -200, 0))
                 .dur(4).repeatCount("indefinite"));
         svg.addPath(p -> p.id("hill").d(d -> d.moveTo(0, 200).cubicTo(60, 120, 100, 120, 160, 190)
                         .smoothCubicTo(260, 130, 320, 180).verticalTo(240).horizontalTo(0).close())
@@ -144,7 +144,7 @@ public final class Showcase {
         double[] numbers = {0, -0.0, 1, -1, 0.1 + 0.2, 1.0 / 3, -2.0 / 3, 1e-5, 1e-7, 123456789.123456789, 4294967296.5,
                 9007199254740993.0, 1e17, 0.9999999, -0.9999995, Math.PI, 1e6, 32767.9999};
         for (double number : numbers) {
-            b.append(SvgNumberFormat.DEFAULT.format(number)).append(' ');
+            b.append(NumberFormat.DEFAULT.format(number)).append(' ');
         }
         b.append('\n');
         svg.addG().add(new SvgStop()).attribute("bogus", "1");

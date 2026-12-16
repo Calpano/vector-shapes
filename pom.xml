@@ -13,7 +13,8 @@
   <description>SVG Tiny 1.2, arcs, opacity and full gradients as a mutable in-memory model in plain Java, rendered to SVG strings, compilable to JavaScript by J2CL.</description>
 
   <modules>
-    <module>vector-shapes-core</module>
+    <module>vector-shapes-api</module>
+    <module>vector-shapes-svg</module>
   </modules>
 
   <properties>
@@ -30,7 +31,7 @@
   </properties>
 
   <profiles>
-    <!-- Transpiles the core with J2CL and compares its output with the JVM's. Downloads J2CL and Closure, needs node. -->
+    <!-- Transpiles both modules with J2CL and compares its output with the JVM's. Downloads J2CL and Closure, needs node. -->
     <profile>
       <id>js</id>
       <modules>
@@ -43,7 +44,12 @@
     <dependencies>
       <dependency>
         <groupId>com.calpano.vectorshapes</groupId>
-        <artifactId>vector-shapes-core</artifactId>
+        <artifactId>vector-shapes-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.calpano.vectorshapes</groupId>
+        <artifactId>vector-shapes-svg</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

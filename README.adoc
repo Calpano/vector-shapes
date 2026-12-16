@@ -2,7 +2,7 @@
 :icons: font
 
 link:https://www.w3.org/TR/SVGTiny12/[SVG Tiny 1.2] and <<beyond,more>> as a mutable in-memory model in plain Java, rendered to SVG strings.
-It has no runtime dependencies and compiles to JavaScript with link:https://github.com/google/j2cl[J2CL].
+It needs no other libraries and compiles to JavaScript with link:https://github.com/google/j2cl[J2CL].
 
 [[use]]
 == Use
@@ -39,9 +39,9 @@ List<SvgProblem> problems = SvgValidator.validate(svg);
 * `attribute(name, text)` sets any attribute by name.
 * Adding a node that has a parent moves it. `copy()` copies deeply, ids included.
 * `width()` answers in user units. For a percentage or `em` there are none, and it answers as if not set; `length(SvgAttributes.WIDTH)` gives number and unit.
-* Path data can be given as text, `addPath("M0 0h8v4z")`. It is read into an `SvgPathData`; malformed text is refused.
+* Path data can be given as text, `addPath("M0 0h8v4z")`. It is read into a `Path`; malformed text is refused.
 * Numbers are written with six decimals, and those below 0.1 with six significant digits; scale factors and angles in transformations have nine. `withDecimals` sets a fixed number.
-* `SvgPathData`, `SvgPoints` and `SvgTransform` are mutable. An element keeps the instance it is given.
+* `Path`, `SvgPoints` and `SvgTransform` are mutable. An element keeps the instance it is given.
 
 [[beyond]]
 == Beyond SVG Tiny
@@ -125,8 +125,13 @@ To check without declaring it, call `SvgValidator.validate(svg, SvgProfile.TINY)
 [[modules]]
 == Modules
 
-vector-shapes-core:: The model. Packages:
-`element` (the tree), `trait` (interfaces for the groups of attributes and children that elements share), `attribute` (the catalog), `value` (colors, paths, keywords), `write` and `spec` (the validator).
+vector-shapes-api:: What there is to draw, without SVG: `Path`, with all commands of SVG's path data, and `Shape`, a small picture of filled paths, such as an icon.
+It has no dependencies.
+Who draws without SVG calls `path.simplified()`, which has absolute moves, lines, curves and closes only.
+vector-shapes-svg:: The model of SVG, on top of the API.
+`SvgShapes.add` makes elements of a `Shape`.
+Packages:
+`element` (the tree), `trait` (interfaces for the groups of attributes and children that elements share), `attribute` (the catalog), `value` (colors, transforms, keywords), `write` and `spec` (the validator).
 vector-shapes-j2cl:: Checks the J2CL build. Built only with `-Pjs`.
 
 [source,console]
@@ -135,7 +140,8 @@ $ mvn install          # JVM build and tests
 $ mvn -Pjs verify      # also J2CL; needs node, downloads J2CL and Closure
 ----
 
-To use the core in a J2CL project, depend on `vector-shapes-core`. Its jar has the sources that J2CL needs.
+In a J2CL project, depend on `vector-shapes-svg`, or on `vector-shapes-api` alone.
+Their jars have the sources that J2CL needs.
 
 [[tests]]
 == What the Tests Check
@@ -154,14 +160,14 @@ The 30 added elements are also compared with the SVG 1.1 schema for the children
 [[corpus]]
 === The Corpus
 
-`vector-shapes-core/src/test/resources/corpus` has 500 SVG files from 472 GitHub repositories, as they were downloaded.
+`vector-shapes-svg/src/test/resources/corpus` has 500 SVG files from 472 GitHub repositories, as they were downloaded.
 Each `foo.svg` has a `foo.meta.ddot`, in link:https://ddot.it[ddot.it] syntax, with its source URL at a fixed commit, repository, license, copyright, time and checksum.
 Only repositories with a permissive license were used.
 That is the license of the repository; whether it covers each file in it, logos above all, was not checked.
 
 [source,console]
 ----
-$ vector-shapes-core/src/test/scripts/fetch-corpus.py vector-shapes-core/src/test/resources/corpus 600   # adds files up to 600; needs gh
+$ vector-shapes-svg/src/test/scripts/fetch-corpus.py vector-shapes-svg/src/test/resources/corpus 600   # adds files up to 600; needs gh
 ----
 
 The test demands that every file can be read, that a second round trip changes no byte, and that the reader can name a reason for each file that the first one changes.

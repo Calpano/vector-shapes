@@ -10,13 +10,13 @@
   </parent>
   <artifactId>vector-shapes-j2cl</artifactId>
   <name>vector-shapes-j2cl</name>
-  <description>Checks that the core compiles with J2CL and writes the same SVG in JavaScript as on the JVM. Built only with -Pjs.</description>
+  <description>Checks that the model compiles with J2CL and writes the same SVG in JavaScript as on the JVM. Built only with -Pjs.</description>
 
   <dependencies>
     <!-- what is checked -->
     <dependency>
       <groupId>com.calpano.vectorshapes</groupId>
-      <artifactId>vector-shapes-core</artifactId>
+      <artifactId>vector-shapes-svg</artifactId>
     </dependency>
     <!-- gives the showcase a name that entry.js can require -->
     <dependency>
