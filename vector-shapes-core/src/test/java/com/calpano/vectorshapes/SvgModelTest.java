@@ -1,0 +1,244 @@
+package com.calpano.vectorshapes;
+
+import com.calpano.vectorshapes.attribute.SvgAttributes;
+import com.calpano.vectorshapes.element.SvgCharacters;
+import com.calpano.vectorshapes.element.SvgCircle;
+import com.calpano.vectorshapes.element.SvgClipPath;
+import com.calpano.vectorshapes.element.SvgFeComposite;
+import com.calpano.vectorshapes.element.SvgFeConvolveMatrix;
+import com.calpano.vectorshapes.element.SvgFeGaussianBlur;
+import com.calpano.vectorshapes.element.SvgFilter;
+import com.calpano.vectorshapes.element.SvgG;
+import com.calpano.vectorshapes.element.SvgLinearGradient;
+import com.calpano.vectorshapes.element.SvgMarker;
+import com.calpano.vectorshapes.element.SvgMask;
+import com.calpano.vectorshapes.element.SvgPath;
+import com.calpano.vectorshapes.element.SvgPattern;
+import com.calpano.vectorshapes.element.SvgPolygon;
+import com.calpano.vectorshapes.element.SvgRadialGradient;
+import com.calpano.vectorshapes.element.SvgRect;
+import com.calpano.vectorshapes.element.SvgRoot;
+import com.calpano.vectorshapes.value.Keywords.FilterInput;
+import com.calpano.vectorshapes.value.Keywords.FontWeight;
+import com.calpano.vectorshapes.value.Keywords.SpreadMethod;
+import com.calpano.vectorshapes.value.Keywords.Units;
+import com.calpano.vectorshapes.value.SvgOrient;
+import com.calpano.vectorshapes.value.SvgPathCommand;
+import com.calpano.vectorshapes.value.SvgPathData;
+import com.calpano.vectorshapes.value.SvgPoint;
+import com.calpano.vectorshapes.value.SvgTransform;
+import com.calpano.vectorshapes.write.SvgWriter;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/** Building a drawing and changing it afterwards. */
+class SvgModelTest {
+
+    @Test
+    void addReturnsTheChildAndTheConsumerSeesItAttached() {
+        SvgRoot svg = new SvgRoot(100, 100);
+        SvgG group = svg.addG(g -> {
+            assertThat(g.parent()).isSameInstanceAs(svg);
+            g.addRect(1, 2, 3, 4);
+        });
+        assertThat(svg.childElements()).containsExactly(group);
+        assertThat(group.childElements()).hasSize(1);
+    }
+
+    @Test
+    void gettersAnswerWithLacunaValuesOrNull() {
+        assertThat(new SvgRect().width()).isEqualTo(0.0);
+        assertThat(new SvgRect().rx()).isNull();
+        assertThat(new SvgLinearGradient().x2()).isEqualTo(1.0);
+        assertThat(new SvgRect().has(SvgAttributes.WIDTH)).isFalse();
+    }
+
+    @Test
+    void nullAndUnsetRemove() {
+        SvgRect rect = new SvgRect().x(1).id("a").attribute("data-k", "v");
+        rect.id(null).unset(SvgAttributes.X).attribute("data-k", null);
+        assertThat(rect.attributeNames()).isEmpty();
+    }
+
+    @Test
+    void rawAndInheritHaveTextButNoTypedValue() {
+        SvgRect rect = new SvgRect().strokeWidth(2).inherit(SvgAttributes.STROKE_WIDTH);
+        assertThat(rect.strokeWidth()).isNull();
+        assertThat(rect.attribute("stroke-width")).isEqualTo("inherit");
+    }
+
+    @Test
+    void addingMovesANodeFromItsOldParent() {
+        SvgRoot svg = new SvgRoot();
+        SvgG a = svg.addG();
+        SvgG b = svg.addG();
+        SvgCircle circle = a.addCircle(1, 1, 1);
+        b.add(circle);
+        assertThat(a.children()).isEmpty();
+        assertThat(circle.parent()).isSameInstanceAs(b);
+        assertThrows(IllegalArgumentException.class, () -> a.add(svg));
+        assertThrows(IllegalArgumentException.class, () -> a.add(a));
+        assertThat(svg.childElements()).containsExactly(a, b).inOrder();
+    }
+
+    @Test
+    void insertReplaceDetachAndClear() {
+        SvgG g = new SvgG();
+        SvgRect first = g.addRect();
+        SvgRect last = g.addRect();
+        SvgCircle circle = g.insert(1, new SvgCircle());
+        assertThat(g.childElements()).containsExactly(first, circle, last).inOrder();
+        g.insert(0, last);
+        assertThat(g.childElements()).containsExactly(last, first, circle).inOrder();
+        g.insert(3, last);
+        assertThat(g.childElements()).containsExactly(first, circle, last).inOrder();
+        assertThrows(IndexOutOfBoundsException.class, () -> g.insert(4, new SvgRect()));
+        SvgPath path = new SvgPath();
+        circle.replaceWith(path);
+        assertThat(circle.parent()).isNull();
+        assertThat(g.childElements()).containsExactly(first, path, last).inOrder();
+        path.replaceWith(first);
+        assertThat(g.childElements()).containsExactly(first, last).inOrder();
+        last.detach();
+        last.detach();
+        assertThat(g.childElements()).containsExactly(first);
+        g.clear();
+        assertThat(first.parent()).isNull();
+        assertThrows(IllegalStateException.class, () -> first.replaceWith(last));
+    }
+
+    @Test
+    void findsByIdAndByPredicate() {
+        SvgRoot svg = new SvgRoot();
+        SvgRect deep = svg.addG().addG().addRect().id("deep");
+        svg.addCircle().xmlId("c");
+        assertThat(svg.findById("deep")).isSameInstanceAs(deep);
+        assertThat(svg.findById("c").tag()).isEqualTo("circle");
+        assertThat(svg.findById("no")).isNull();
+        assertThat(svg.find(e -> e.tag().equals("g"))).hasSize(2);
+        svg.find(e -> e.tag().equals("g")).forEach(g -> g.detach());
+        assertThat(svg.childElements()).hasSize(1);
+    }
+
+    @Test
+    void copyIsDeepAndIndependent() {
+        SvgRoot svg = new SvgRoot(10, 10);
+        SvgPath path = svg.addPath(p -> p.d(d -> d.moveTo(0, 0)).transform(t -> t.rotate(1)));
+        svg.addText(1, 2, "hi");
+        String before = svg.toSvg();
+        SvgRoot copy = svg.copy();
+        assertThat(copy.toSvg()).isEqualTo(before);
+        SvgPath copied = (SvgPath) copy.childElements().get(0);
+        copied.d(d -> d.lineTo(1, 1)).transform(t -> t.scale(2));
+        ((SvgCharacters) copy.childElements().get(1).children().get(0)).characters("changed");
+        assertThat(svg.toSvg()).isEqualTo(before);
+        assertThat(path.copy().parent()).isNull();
+    }
+
+    @Test
+    void pathsPointsAndTransformsAreEditable() {
+        SvgPathData d = new SvgPathData().moveTo(0, 0).lineBy(1, 2).close();
+        d.commands().remove(1);
+        assertThat(new SvgPath().d(d).attribute("d")).isEqualTo("M0 0 Z");
+
+        SvgPolygon polygon = new SvgG().addPolygon(0, 0, 10, 0, 10, 10);
+        polygon.points().list().set(1, new SvgPoint(5, 5));
+        assertThat(polygon.attribute("points")).isEqualTo("0,0 5,5 10,10");
+        polygon.points(p -> p.add(1, 1));
+        assertThat(polygon.attribute("points")).isEqualTo("0,0 5,5 10,10 1,1");
+
+        SvgG g = new SvgG().transform(t -> t.translate(1, 2)).transform(t -> t.rotate(45, 1, 1));
+        assertThat(g.attribute("transform")).isEqualTo("translate(1,2) rotate(45,1,1)");
+        assertThat(g.transform(new SvgTransform()).attribute("transform")).isEqualTo("none");
+        assertThat(g.transform(new SvgTransform().refSvg(1, 2)).attribute("transform")).isEqualTo("ref(svg,1,2)");
+    }
+
+    @Test
+    void refusesWhatSvgCannotSay() {
+        assertThrows(IllegalArgumentException.class, () -> new SvgRect().x(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> new SvgRect().strokeDasharray(1, Double.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> new SvgPathData().moveTo(0, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> new SvgRect().fill("no-color"));
+        assertThrows(IllegalArgumentException.class, () -> new SvgG().addPolygon(1, 2, 3));
+        assertThrows(IllegalStateException.class, () -> new SvgRect().fill(new SvgLinearGradient()));
+        assertThrows(IllegalStateException.class, () -> new SvgG().addUse(new SvgRect()));
+    }
+
+    @Test
+    void arcs() {
+        SvgPathData d = new SvgPathData().moveTo(0, 0).arcTo(5, 4.5, 30, true, false, 10, 0).arcBy(1, 1, 0, false, true, 2, 2);
+        assertThat(new SvgPath().d(d).attribute("d")).isEqualTo("M0 0 A5 4.5 30 1 0 10 0 a1 1 0 0 1 2 2");
+        assertThrows(IllegalArgumentException.class, () -> new SvgPathCommand(SvgPathCommand.Type.ARC, false,
+                List.of(1.0, 1.0, 0.0, 2.0, 0.0, 1.0, 1.0)));
+    }
+
+    @Test
+    void opacityOfGroups() {
+        assertThat(new SvgG().opacity(0.5).opacity()).isEqualTo(0.5);
+    }
+
+    @Test
+    void gradientsBuildOnEachOther() {
+        SvgLinearGradient base = new SvgLinearGradient().id("base").spreadMethod(SpreadMethod.REFLECT);
+        SvgRadialGradient radial = new SvgRadialGradient().href(base).fx(0.3).fy(0.4).fr(0.1)
+                .gradientTransform(t -> t.rotate(10)).gradientTransform(t -> t.scale(2));
+        assertThat(SvgWriter.COMPACT.withNamespaces(false).write(radial)).isEqualTo("<radialGradient"
+                + " xlink:href=\"#base\" fx=\"0.3\" fy=\"0.4\" fr=\"0.1\""
+                + " gradientTransform=\"rotate(10) scale(2)\"/>");
+        assertThat(base.attribute("spreadMethod")).isEqualTo("reflect");
+    }
+
+    @Test
+    void effectsReferById() {
+        SvgRoot svg = new SvgRoot();
+        SvgClipPath clip = svg.addClipPath(c -> c.id("clip").clipPathUnits(Units.OBJECT_BOUNDING_BOX).addCircle(0.5, 0.5, 0.5));
+        SvgMask mask = svg.addMask(m -> m.id("mask").addRect(0, 0, 5, 5).fill("white"));
+        SvgFilter filter = svg.addFilter(f -> f.id("filter").addFeGaussianBlur(2));
+        SvgPattern pattern = svg.addPattern().id("pattern").width(4).height(4).patternUnits(Units.USER_SPACE_ON_USE);
+        SvgRect rect = svg.addRect().clipPath(clip).mask(mask).filter(filter).fill(pattern);
+        assertThat(rect.clipPath()).isEqualTo("url(#clip)");
+        assertThat(SvgWriter.COMPACT.withNamespaces(false).write(rect)).isEqualTo("<rect clip-path=\"url(#clip)\""
+                + " mask=\"url(#mask)\" filter=\"url(#filter)\" fill=\"url(#pattern)\"/>");
+        assertThrows(IllegalStateException.class, () -> rect.mask(new SvgMask()));
+    }
+
+    @Test
+    void markersTurn() {
+        SvgMarker arrow = new SvgMarker().id("arrow").orient(SvgOrient.AUTO_START_REVERSE).ref(5, 2.5);
+        SvgPath path = new SvgPath().markerStart(arrow).markerEnd(arrow);
+        assertThat(path.attribute("marker-end")).isEqualTo("url(#arrow)");
+        assertThat(arrow.attribute("orient")).isEqualTo("auto-start-reverse");
+        assertThat(arrow.orient(SvgOrient.degrees(45)).attribute("orient")).isEqualTo("45");
+        assertThat(arrow.refY()).isEqualTo(2.5);
+        assertThat(arrow.markerWidth()).isEqualTo(3.0);
+    }
+
+    @Test
+    void filterStepsUseEachOther() {
+        SvgFilter filter = new SvgFilter();
+        SvgFeGaussianBlur blur = filter.addFeGaussianBlur().in(FilterInput.SOURCE_ALPHA).stdDeviation(2, 0.5);
+        assertThrows(IllegalStateException.class, () -> filter.addFeComposite().in(blur));
+        blur.result("blur");
+        SvgFeComposite composite = filter.addFeComposite().in(blur).in2(FilterInput.SOURCE_GRAPHIC).arithmetic(0, 1, 0.5, 0);
+        assertThat(SvgWriter.COMPACT.withNamespaces(false).write(blur))
+                .isEqualTo("<feGaussianBlur in=\"SourceAlpha\" stdDeviation=\"2 0.5\" result=\"blur\"/>");
+        assertThat(composite.attribute("in")).isEqualTo("blur");
+        assertThat(composite.attribute("operator")).isEqualTo("arithmetic");
+        assertThat(new SvgFeConvolveMatrix().order(3).targetX(1).attribute("order")).isEqualTo("3");
+    }
+
+    @Test
+    void charactersReplaceAndRead() {
+        SvgG g = new SvgG();
+        var text = g.addText(0, 0, "Hello ");
+        text.addTspan("big").fontWeight(FontWeight.BOLD);
+        text.addCharacters(" world");
+        assertThat(text.characters()).isEqualTo("Hello big world");
+        text.characters("new");
+        assertThat(text.children()).hasSize(1);
+    }
+}

@@ -1,0 +1,162 @@
+package com.calpano.vectorshapes.j2cl;
+
+import com.calpano.vectorshapes.element.SvgClipPath;
+import com.calpano.vectorshapes.element.SvgFeFlood;
+import com.calpano.vectorshapes.element.SvgFeOffset;
+import com.calpano.vectorshapes.element.SvgFilter;
+import com.calpano.vectorshapes.element.SvgG;
+import com.calpano.vectorshapes.element.SvgLinearGradient;
+import com.calpano.vectorshapes.element.SvgMarker;
+import com.calpano.vectorshapes.element.SvgMask;
+import com.calpano.vectorshapes.element.SvgPattern;
+import com.calpano.vectorshapes.element.SvgRadialGradient;
+import com.calpano.vectorshapes.element.SvgRawXml;
+import com.calpano.vectorshapes.element.SvgRoot;
+import com.calpano.vectorshapes.element.SvgStop;
+import com.calpano.vectorshapes.spec.SvgProblem;
+import com.calpano.vectorshapes.spec.SvgValidator;
+import com.calpano.vectorshapes.value.Keywords.Align;
+import com.calpano.vectorshapes.value.Keywords.AnimatedTransform;
+import com.calpano.vectorshapes.value.Keywords.ColorInterpolation;
+import com.calpano.vectorshapes.value.Keywords.CompositeOperator;
+import com.calpano.vectorshapes.value.Keywords.FillRule;
+import com.calpano.vectorshapes.value.Keywords.FilterInput;
+import com.calpano.vectorshapes.value.Keywords.FontWeight;
+import com.calpano.vectorshapes.value.Keywords.LineCap;
+import com.calpano.vectorshapes.value.Keywords.LineJoin;
+import com.calpano.vectorshapes.value.Keywords.SpreadMethod;
+import com.calpano.vectorshapes.value.Keywords.TextAnchor;
+import com.calpano.vectorshapes.value.Keywords.Units;
+import com.calpano.vectorshapes.value.SvgAspectRatio;
+import com.calpano.vectorshapes.value.SvgColor;
+import com.calpano.vectorshapes.value.SvgOrient;
+import com.calpano.vectorshapes.value.SvgPathData;
+import com.calpano.vectorshapes.write.SvgNumberFormat;
+import com.calpano.vectorshapes.write.SvgWriter;
+import jsinterop.annotations.JsType;
+
+/** One drawing that uses most of the model, and the corners where Java and JavaScript differ. */
+@JsType(namespace = "vectorshapes")
+public final class Showcase {
+
+    private Showcase() {
+    }
+
+    private static SvgRoot drawing() {
+        SvgRoot svg = new SvgRoot(320, 240).preserveAspectRatio(SvgAspectRatio.of(Align.X_MID_Y_MID));
+        svg.addTitle("Landscape & <friends>");
+        svg.addMetadata().add(new SvgRawXml("<x:made xmlns:x=\"urn:x\" by=\"vector-shapes\"/>"));
+        SvgLinearGradient sky = svg.addLinearGradient(g -> g.id("sky").x2(0).y2(1).addStop(0, "#48f"));
+        sky.addStop(1, SvgColor.WHITE);
+        SvgRadialGradient sun = svg.addRadialGradient(g -> g.id("sun").addStop(0, "yellow"));
+        sun.addStop(1, "rgb(100%, 50%, 0%)").stopOpacity(0.75);
+
+        svg.addRect(0, 0, 320, 240).fill(sky);
+        svg.addCircle(250, 60, 30).fill(sun).addAnimateMotion(a -> a.path(
+                new SvgPathData().moveTo(0, 0).quadraticBy(-100, -40, -200, 0))
+                .dur(4).repeatCount("indefinite"));
+        svg.addPath(p -> p.id("hill").d(d -> d.moveTo(0, 200).cubicTo(60, 120, 100, 120, 160, 190)
+                        .smoothCubicTo(260, 130, 320, 180).verticalTo(240).horizontalTo(0).close())
+                .fill("green").fillRule(FillRule.EVENODD));
+        SvgG house = svg.addG(g -> {
+            g.id("house").stroke("black").strokeWidth(1.5).strokeLinejoin(LineJoin.ROUND);
+            g.addRect(60, 150, 50, 40).fill("silver").rx(2);
+            g.addPolygon(55, 150, 85, 125, 115, 150).fill("maroon");
+            g.addLine(85, 190, 85, 170).strokeLinecap(LineCap.SQUARE).strokeDasharray(3, 1.5);
+        });
+        svg.addUse(house).x(120).transform(t -> t.translate(40, 30).scale(0.8).rotate(1.0 / 3));
+        svg.addEllipse(200, 215, 30, 8).fill("teal").fillOpacity(0.1 + 0.2).addAnimateTransform(
+                a -> a.attributeName("transform").type(AnimatedTransform.SCALE).values("1", "1.1", "1").dur("2s"));
+        svg.addG(g -> {
+            g.opacity(0.6);
+            g.addPath(p -> p.fill("orange").stroke("DarkOrange").d(d -> d.moveTo(60, 60).lineBy(30, 0)
+                    .arcBy(30, 30, 0, true, true, -30, -30).close()));
+            g.addPath(p -> p.fill("none").stroke("rgb(148 0 211 / 50%)").strokeWidth(5).d(d -> d.moveTo(120, 80)
+                    .arcTo(30, 15, -20, false, true, 180, 80).arcTo(30, 15, -20, false, false, 210, 60)));
+        });
+        svg.addRadialGradient(g -> g.id("ball").fx(0.3).fy(0.3).addStop(0, "hsl(330, 100%, 90%)"))
+                .addStop(1, SvgColor.DEEPPINK.withAlpha(0.8));
+        svg.addCircle(130, 110, 16).fill("url(#ball)");
+        svg.addLinearGradient(g -> g.id("stripes").x2(0.1).spreadMethod(SpreadMethod.REFLECT)
+                .gradientTransform(t -> t.rotate(30)).addStop(0, "crimson")).addStop(1, "gold");
+        SvgLinearGradient steep = svg.addLinearGradient().id("steep");
+        steep.href("#stripes").gradientTransform(t -> t.rotate(80));
+        svg.addRect(270, 200, 40, 30).fill("url(#stripes)");
+        svg.addRect(225, 200, 40, 30).fill(steep);
+        svg.addText(160, 30, "Grüße 🌞 ").textAnchor(TextAnchor.MIDDLE).fontSize(18)
+                .fontFamily("'DejaVu Sans', sans-serif").addTspan("vector").fontWeight(FontWeight.BOLD);
+        effects(svg);
+        return svg;
+    }
+
+    private static void effects(SvgRoot svg) {
+        SvgPattern dots = svg.addPattern(p -> {
+            p.id("dots").width(8).height(8).patternUnits(Units.USER_SPACE_ON_USE).patternTransform(t -> t.rotate(30));
+            p.addCircle(4, 4, 2.5).fill("navy");
+        });
+        SvgClipPath star = svg.addClipPath(c -> c.id("star").addPolygon(30, 5, 45, 50, 8, 22, 52, 22, 15, 50)
+                .clipRule(FillRule.NONZERO));
+        svg.addLinearGradient(g -> g.id("fade").addStop(0, "white")).addStop(1, "black");
+        SvgMask fadeOut = svg.addMask(m -> m.id("fadeOut").addRect(0, 0, 1, 1).fill("url(#fade)"))
+                .maskContentUnits(Units.OBJECT_BOUNDING_BOX);
+        SvgMarker arrow = svg.addMarker(m -> {
+            m.id("arrow").viewBox(0, 0, 10, 10).ref(8, 5).size(5, 5).orient(SvgOrient.AUTO_START_REVERSE);
+            m.addPolygon(0, 0, 10, 5, 0, 10);
+        });
+        SvgFilter shadow = svg.addFilter(f -> {
+            f.id("shadow").colorInterpolationFilters(ColorInterpolation.SRGB);
+            f.addFeGaussianBlur(2).in(FilterInput.SOURCE_ALPHA);
+            SvgFeOffset offset = f.addFeOffset(3, 3).result("offset");
+            SvgFeFlood red = f.addFeFlood(SvgColor.CRIMSON).floodOpacity(0.7).result("red");
+            f.addFeComposite().in(red).in2(offset).operator(CompositeOperator.IN).result("shadow");
+            f.addFeMerge(m -> {
+                m.addFeMergeNode("shadow");
+                m.addFeMergeNode(FilterInput.SOURCE_GRAPHIC);
+            });
+        });
+        svg.addRect(0, 0, 60, 60).fill(dots).stroke("navy").clipPath(star);
+        svg.addRect(270, 5, 40, 25).fill("purple").mask(fadeOut);
+        svg.addPolyline(130, 60, 160, 45, 190, 60).fill("none").stroke("black").strokeWidth(2)
+                .markerStart(arrow).markerEnd(arrow);
+        svg.addRect(10, 70, 40, 25).fill("gold").filter(shadow);
+    }
+
+    /** The drawing after some changes, pretty and compact, then a list of numbers and of problems. */
+    public static String render() {
+        SvgRoot svg = drawing();
+        SvgG house = (SvgG) svg.findById("house");
+        SvgG copy = house.copy().id("house2").transform(t -> t.translate(-40, 20));
+        svg.insertBefore(house, copy);
+        svg.find(e -> e.tag().equals("ellipse")).forEach(e -> e.childElements().get(0).detach());
+
+        StringBuilder b = new StringBuilder();
+        b.append(svg.toSvg());
+        b.append(SvgWriter.COMPACT.withDecimals(2).withDeclaration(true).write(svg)).append('\n');
+        double[] numbers = {0, -0.0, 1, -1, 0.1 + 0.2, 1.0 / 3, -2.0 / 3, 1e-5, 1e-7, 123456789.123456789, 4294967296.5,
+                9007199254740993.0, 1e17, 0.9999999, -0.9999995, Math.PI, 1e6, 32767.9999};
+        for (double number : numbers) {
+            b.append(SvgNumberFormat.DEFAULT.format(number)).append(' ');
+        }
+        b.append('\n');
+        svg.addG().add(new SvgStop()).attribute("bogus", "1");
+        svg.addUse().href("#gone");
+        svg.addFilter().addFeTile().in("nothing");
+        for (SvgProblem problem : SvgValidator.validate(svg)) {
+            b.append(problem).append('\n');
+        }
+        for (SvgProblem problem : SvgValidator.validate(svg.tiny())) {
+            b.append("tiny: ").append(problem).append('\n');
+        }
+        b.append(refuses(() -> svg.strokeWidth(Double.NaN))).append(refuses(() -> svg.fill("no-color")));
+        return b.toString();
+    }
+
+    private static String refuses(Runnable action) {
+        try {
+            action.run();
+            return "accepted\n";
+        } catch (IllegalArgumentException e) {
+            return e.getMessage() + "\n";
+        }
+    }
+}

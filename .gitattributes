@@ -1,0 +1,2 @@
+# byte for byte as downloaded, their checksums are tested
+vector-shapes-core/src/test/resources/corpus/** -text

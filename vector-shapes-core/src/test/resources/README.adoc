@@ -1,0 +1,8 @@
+= Test resources from W3C
+
+rng/:: The RelaxNG schema of SVG Tiny 1.2, unchanged, from link:https://www.w3.org/TR/SVGTiny12/relaxng/Tiny-1.2.rng[].
+rng11/:: The RelaxNG schema of SVG 1.1 and its DTD, unchanged, from link:https://www.w3.org/Graphics/SVG/1.1/rng/[].
+spec/colors.tsv:: The link:https://www.w3.org/TR/SVG11/types.html#ColorKeywords[color names] of SVG 1.1, as tab-separated values.
+spec/element-table.tsv:: The link:https://www.w3.org/TR/SVGTiny12/elementTable.html[Element Table] of SVG Tiny 1.2 (22 December 2008), as tab-separated values.
+
+Copyright © 2008 W3C (MIT, ERCIM, Keio), see link:https://www.w3.org/copyright/software-license/[W3C software notice and license] and link:https://www.w3.org/copyright/document-license/[document license].

@@ -1,0 +1,165 @@
+= vector-shapes
+:icons: font
+
+link:https://www.w3.org/TR/SVGTiny12/[SVG Tiny 1.2] and <<beyond,more>> as a mutable in-memory model in plain Java, rendered to SVG strings.
+It has no runtime dependencies and compiles to JavaScript with link:https://github.com/google/j2cl[J2CL].
+
+[[use]]
+== Use
+
+[source,java]
+----
+SvgRoot svg = new SvgRoot(200, 100);
+SvgLinearGradient sky = svg.addLinearGradient(g -> {
+    g.id("sky").addStop(0, "white");
+    g.addStop(1, "#48f");
+});
+svg.addRect(0, 0, 200, 100).fill(sky);
+svg.addG(g -> {
+    g.id("house").stroke("black").strokeLinejoin(LineJoin.ROUND);
+    g.addRect(60, 50, 50, 40).fill("silver");
+    g.addPath(p -> p.d(d -> d.moveTo(55, 50).lineTo(85, 25).lineTo(115, 50).close()));
+});
+
+SvgElement<?> house = svg.findById("house");
+svg.addUse(house).x(60);
+house.attribute("data-key", "42");
+
+String pretty = svg.toSvg();
+String small = SvgWriter.COMPACT.withDecimals(2).write(svg);
+List<SvgProblem> problems = SvgValidator.validate(svg);
+----
+
+.Conventions
+* There is one class per element, named after its tag: `SvgRect`, `SvgG`, `SvgTspan`. Only `svg` is `SvgRoot`.
+* `width()` reads, `width(5)` sets and returns the element. Attributes are named as in SVG, in camel case; `xlink:href` is `href`, `class` is `classNames`.
+* `add...` returns the new child, and also hands it to a consumer if given one.
+* Numbers such as `x()` answer with the specification's default, its _lacuna value_, if not set. All others answer null.
+* `has`, `unset`, `inherit` and `raw` take an attribute from `SvgAttributes`. `raw` sets text that the typed setter cannot say, after which the getter answers null.
+* `attribute(name, text)` sets any attribute by name.
+* Adding a node that has a parent moves it. `copy()` copies deeply, ids included.
+* `SvgPathData`, `SvgPoints` and `SvgTransform` are mutable. An element keeps the instance it is given.
+
+[[beyond]]
+== Beyond SVG Tiny
+
+The model is SVG Tiny 1.2, complete, and these parts of SVG 1.1 and SVG 2, which browsers render:
+
+Arcs:: `arcTo` and `arcBy` in path data.
+Opacity:: `opacity` on everything that is painted, groups included.
+Gradients and colors have `stopOpacity` and alpha instead.
+Colors:: All names of CSS, `SvgColor.ORANGE` or `fill("orange")`; alpha, as `ORANGE.withAlpha(0.5)` or `fill("rgb(255 165 0 / 50%)")`; and `hsl`.
+Opaque colors are always written as `#rrggbb`, others as `rgba(...)`.
+Gradients:: Focus (`fx`, `fy`, `fr`), `gradientTransform`, `spreadMethod`, and `href` to take stops and attributes from another gradient.
+Effects:: `clipPath`, `mask`, `pattern`, `marker` and `filter`, see <<effects>>.
+
+[source,java]
+----
+SvgRoot svg = new SvgRoot(100, 100);
+SvgRadialGradient ball = svg.addRadialGradient(g -> g.id("ball").fx(0.3).fy(0.3).addStop(0, "white"));
+ball.addStop(1, SvgColor.DEEPPINK.withAlpha(0.8));
+svg.addG(g -> {
+    g.opacity(0.6);
+    g.addCircle(30, 30, 20).fill(ball);
+    g.addPath(p -> p.fill("orange")
+            .d(d -> d.moveTo(60, 60).lineBy(30, 0).arcBy(30, 30, 0, true, true, -30, -30).close()));
+});
+----
+
+[[effects]]
+=== Clips, Masks, Patterns, Markers and Filters
+
+These five are elements with an id, added to the drawing like any other, and others refer to them.
+A `pattern` is a paint, for `fill` and `stroke`.
+The others have setters of their own: `clipPath`, `mask`, `filter`, and `markerStart`, `markerMid`, `markerEnd`.
+
+[source,java]
+----
+SvgRoot svg = new SvgRoot(200, 100);
+SvgPattern checks = svg.addPattern(p -> {
+    p.id("checks").width(10).height(10).patternUnits(Units.USER_SPACE_ON_USE);
+    p.addRect(0, 0, 5, 5).fill("steelblue");
+    p.addRect(5, 5, 5, 5).fill("steelblue");
+});
+SvgClipPath circle = svg.addClipPath(c -> c.id("circle").addCircle(50, 50, 40));
+SvgLinearGradient fade = svg.addLinearGradient(g -> g.id("fade").addStop(0, "white"));
+fade.addStop(1, "black");
+SvgMask fadeOut = svg.addMask(m -> m.id("fadeOut").addRect(0, 0, 100, 100).fill(fade));
+SvgMarker arrow = svg.addMarker(m -> {
+    m.id("arrow").viewBox(0, 0, 10, 10).ref(8, 5).size(6, 6).orient(SvgOrient.AUTO_START_REVERSE);
+    m.addPolygon(0, 0, 10, 5, 0, 10);
+});
+SvgFilter shadow = svg.addFilter(f -> f.id("shadow").addFeDropShadow(2, 2, 1.5).floodOpacity(0.5));
+
+svg.addG(g -> g.mask(fadeOut).addRect(0, 0, 100, 100).fill(checks).clipPath(circle));
+svg.addLine(110, 80, 190, 80).stroke("black").strokeWidth(2).markerStart(arrow).markerEnd(arrow);
+svg.addRect(120, 20, 60, 40).fill("gold").filter(shadow);
+----
+
+.Good to know
+* A `filter` is a list of steps, one class per `fe...` element: `addFeGaussianBlur`, `addFeBlend`, and so on.
+Each step works on the result of the one before, unless `in` names another: `in(FilterInput.SOURCE_GRAPHIC)`, or `in(step)` for a step with a `result`.
+* `filter("blur(2px)")` takes the filter functions of CSS, which browsers understand, but few other programs do.
+* `Units` says whether coordinates are in user space or fractions of the element that is clipped, masked, painted or filtered.
+The defaults differ, so set it if in doubt.
+* A filter paints nothing farther than 10% of the element's size outside of it, which cuts off wide blurs and shadows of small elements.
+Enlarge its region, for instance with `x(-0.5).y(-0.5).width(2).height(2)`.
+* SVG 2 removed `filterRes` and `href` from `filter`, so the model does not have them.
+
+[[profiles]]
+=== Staying in SVG Tiny
+
+`new SvgRoot(200, 100).tiny()` declares the drawing to be SVG Tiny 1.2, and `SvgValidator.validate(svg)` then reports everything that is not.
+To check without declaring it, call `SvgValidator.validate(svg, SvgProfile.TINY)`.
+
+.Not in the model
+* `symbol`, `style`, `textPath`, `view`
+* units, except for the width and height of the drawing
+* a parser: the model writes SVG and does not read it; the tests have one, `SvgReader`, for the JVM only
+
+[[modules]]
+== Modules
+
+vector-shapes-core:: The model. Packages:
+`element` (the tree), `trait` (interfaces for the groups of attributes and children that elements share), `attribute` (the catalog), `value` (colors, paths, keywords), `write` and `spec` (the validator).
+vector-shapes-j2cl:: Checks the J2CL build. Built only with `-Pjs`.
+
+[source,console]
+----
+$ mvn install          # JVM build and tests
+$ mvn -Pjs verify      # also J2CL; needs node, downloads J2CL and Closure
+----
+
+To use the core in a J2CL project, depend on `vector-shapes-core`; its sources jar is built along.
+
+[[tests]]
+== What the Tests Check
+
+* `SpecConformanceTest` calls every accessor of all 77 elements by reflection, 47 of them from SVG Tiny.
+For SVG Tiny, each element must have exactly the attributes and children of W3C's link:https://www.w3.org/TR/SVGTiny12/elementTable.html[element table].
+The output of every setter, with every keyword, must be valid in W3C's RelaxNG schema of SVG Tiny 1.2, or in that of SVG 1.1 for what goes beyond.
+The 30 added elements are also compared with the SVG 1.1 schema for the children and attributes they allow.
+* `CorpusTest` reads 500 SVG files from GitHub, writes them again and compares the bytes, see <<corpus>>.
+* `showcase.test.js` runs a drawing in Node, compiled by J2CL and Closure's advanced optimizations, and compares it byte by byte with the JVM's output.
+
+.Known deviations of the SVG Tiny schema from the specification's text
+* It requires a description in each `script` and `handler`.
+* It does not allow `tbreak` directly in `textArea`.
+
+[[corpus]]
+=== The Corpus
+
+`vector-shapes-core/src/test/resources/corpus` has 500 SVG files from 472 GitHub repositories, as they were downloaded.
+Each `foo.svg` has a `foo.meta.ddot`, in link:https://ddot.it[ddot.it] syntax, with its source URL at a fixed commit, repository, license, copyright, time and checksum.
+Only repositories with a permissive license were used.
+That is the license of the repository; whether it covers each file in it, logos above all, was not checked.
+
+[source,console]
+----
+$ vector-shapes-core/src/test/scripts/fetch-corpus.py vector-shapes-core/src/test/resources/corpus 600   # adds files up to 600; needs gh
+----
+
+The test demands that every file can be read, that a second round trip changes no byte, and that the reader can name a reason for each file that the first one changes.
+Four files come out byte-identical.
+The others mostly differ in what the model does not keep: the XML declaration, line breaks between attributes, `#FFF` for `#ffffff`, the layout of path data, and decimals beyond the sixth.
+`target/corpus-report.adoc` has the counts, and lists which values stayed text and which elements and attributes the model does not know.
