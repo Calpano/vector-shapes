@@ -14,9 +14,9 @@
 
   <licenses>
     <license>
-      <name>Proprietary, all rights reserved by Max Voelkel</name>
-      <distribution>manual</distribution>
-      <comments>Closed source. See the file LICENSE.</comments>
+      <name>MIT License</name>
+      <url>https://opensource.org/license/mit</url>
+      <distribution>repo</distribution>
     </license>
   </licenses>
 

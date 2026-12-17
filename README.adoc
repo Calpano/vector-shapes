@@ -182,6 +182,9 @@ The others mostly differ in what the model does not keep: the XML declaration, l
 [[license]]
 == License
 
-Closed source. Copyright (c) 2026 Max Voelkel, all rights reserved, see link:LICENSE[].
-The jars contain the sources, as J2CL needs them, so whoever gets a jar gets the source code too.
-The test files of others, that is the <<corpus>> and the W3C's schemas, keep their own licenses.
+link:LICENSE[MIT License], copyright (c) 2026 Max Voelkel.
+
+It does not cover the test files of others, which keep their own licenses:
+
+* the SVG files of the <<corpus>>, see link:vector-shapes-svg/src/test/resources/corpus/README.adoc[the note in their folder],
+* the W3C's schemas, and the tables taken from its specifications, see link:vector-shapes-svg/src/test/resources/README.adoc[their origin].

@@ -1,27 +1,21 @@
-Copyright (c) 2026 Max Voelkel. All rights reserved.
+MIT License
 
-This software, its source code and its documentation are proprietary and
-confidential. They are not open source.
+Copyright (c) 2026 Max Voelkel
 
-No license or other right is granted, expressly or by implication. Without
-prior written permission from Max Voelkel, nobody may use, copy, modify,
-merge, publish, distribute, sublicense or sell this software or any part of
-it, in source or compiled form.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Having access to the source code, or to a file that contains it, grants no
-such permission.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED.
-
-Third-party material
-
-The following test files are not part of this software, are not covered by
-the terms above, and remain under the terms of their owners:
-
-- vector-shapes-svg/src/test/resources/corpus
-  SVG files from GitHub repositories. See the README.adoc there, and the
-  license text next to each file.
-- vector-shapes-svg/src/test/resources/rng, rng11 and spec
-  Schemas of the W3C and tables taken from its specifications. See
-  vector-shapes-svg/src/test/resources/README.adoc.
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
