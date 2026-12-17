@@ -1,5 +1,6 @@
 package com.calpano.vectorshapes;
 
+import com.calpano.vectorshapes.api.NumberFormat;
 import com.calpano.vectorshapes.value.SvgColor;
 import com.calpano.vectorshapes.api.Shape;
 import com.calpano.vectorshapes.element.SvgShapes;
@@ -36,6 +37,7 @@ import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.value.SvgOrient;
 import com.calpano.vectorshapes.value.SvgPoint;
 import com.calpano.vectorshapes.value.SvgTransform;
+import com.calpano.vectorshapes.value.SvgViewBox;
 import com.calpano.vectorshapes.write.SvgWriter;
 import org.junit.jupiter.api.Test;
 
@@ -176,6 +178,12 @@ class SvgModelTest {
         assertThrows(IllegalArgumentException.class, () -> new Path().moveTo(0, Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> new SvgRect().fill("no-color"));
         assertThrows(IllegalArgumentException.class, () -> SvgColor.of("rgba(0, 50%, 0, 0.5)"));
+        for (String bad : new String[] {"", "mm", "1 mm", "1MM", "1.2.3", "1e", "--1", ".", "Infinity", "1d", "0x10"}) {
+            assertThrows(IllegalArgumentException.class, () -> SvgLength.parse(bad), bad);
+        }
+        for (String bad : new String[] {"0 0 1", "0 0 1 2 3", "0,,0 1 2", ",0 0 1 2", "0 0 1 2,", "0 0 1 x"}) {
+            assertThrows(IllegalArgumentException.class, () -> SvgViewBox.parse(bad), bad);
+        }
         assertThat(SvgColor.of("rgb(0 50% 0)")).isEqualTo(SvgColor.GREEN);
         assertThrows(IllegalArgumentException.class, () -> new SvgG().addPolygon(1, 2, 3));
         assertThrows(IllegalStateException.class, () -> new SvgRect().fill(new SvgLinearGradient()));
@@ -272,6 +280,17 @@ class SvgModelTest {
         assertThat(new SvgText().fontSize(SvgLength.em(1.5)).attribute("font-size")).isEqualTo("1.5em");
         assertThat(new SvgStop().offset(SvgLength.percent(25)).offset()).isEqualTo(0.25);
         assertThrows(IllegalArgumentException.class, () -> rect.length(SvgAttributes.OPACITY, SvgLength.percent(50)));
+        assertThat(SvgLength.in(1).userUnits()).isEqualTo(96.0);
+        assertThat(SvgLength.pc(2).userUnits()).isEqualTo(32.0);
+        assertThat(SvgLength.ex(2).userUnits()).isNull();
+        for (SvgLength length : new SvgLength[] {SvgLength.in(8.5), SvgLength.pc(-1), SvgLength.ex(0.5), SvgLength.user(3),
+                SvgLength.percent(12.5), SvgLength.mm(1e-3)}) {
+            assertThat(SvgLength.parse(length.toSvg(NumberFormat.DEFAULT))).isEqualTo(length);
+        }
+        assertThat(SvgLength.parse(" +1.5E2pt\n")).isEqualTo(SvgLength.pt(150));
+        assertThat(SvgViewBox.parse("0,0\t10.5 , -2e1")).isEqualTo(new SvgViewBox(0, 0, 10.5, -20));
+        SvgViewBox box = new SvgViewBox(-1, 2.5, 100, 0.25);
+        assertThat(SvgViewBox.parse(box.toSvg(NumberFormat.DEFAULT))).isEqualTo(box);
     }
 
     @Test

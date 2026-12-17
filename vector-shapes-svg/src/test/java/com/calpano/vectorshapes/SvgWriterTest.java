@@ -60,6 +60,7 @@ class SvgWriterTest {
 
     @Test
     void aPartIsADocumentOfItsOwn() {
+        assertThat(SvgWriter.FILE.write(new SvgRect().x(1))).startsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
         assertThat(SvgWriter.COMPACT.withDeclaration(true).write(new SvgRect().x(1))).isEqualTo(
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rect xmlns=\"http://www.w3.org/2000/svg\" x=\"1\"/>");
     }

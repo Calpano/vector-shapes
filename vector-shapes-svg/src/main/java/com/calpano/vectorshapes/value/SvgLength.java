@@ -58,6 +58,41 @@ public record SvgLength(double value, Unit unit) implements ISvgValue {
         return new SvgLength(value, Unit.EM);
     }
 
+    public static SvgLength ex(double value) {
+        return new SvgLength(value, Unit.EX);
+    }
+
+    /** Inches, 96 user units each. */
+    public static SvgLength in(double value) {
+        return new SvgLength(value, Unit.IN);
+    }
+
+    /** Picas, 16 user units each. */
+    public static SvgLength pc(double value) {
+        return new SvgLength(value, Unit.PC);
+    }
+
+    /**
+     * Reads a number with one of the units, or none, as {@link #toSvg} writes it, such as {@code 12.5mm}. White space
+     * around it is allowed, and units are case-sensitive, as in SVG.
+     *
+     * @throws IllegalArgumentException if it is no such length
+     */
+    public static SvgLength parse(String text) throws IllegalArgumentException {
+        String length = SvgNumbers.trim(text);
+        Unit found = Unit.USER;
+        for (Unit unit : Unit.values()) {
+            if (!unit.keyword().isEmpty() && length.endsWith(unit.keyword())) {
+                found = unit;
+            }
+        }
+        String number = length.substring(0, length.length() - found.keyword().length());
+        if (!SvgNumbers.isNumber(number)) {
+            throw new IllegalArgumentException("not a length: " + text);
+        }
+        return new SvgLength(Double.parseDouble(number), found);
+    }
+
     /** The length in user units, an inch being 96 of them; null for units that depend on the font or the viewport. */
     public Double userUnits() {
         switch (unit) {

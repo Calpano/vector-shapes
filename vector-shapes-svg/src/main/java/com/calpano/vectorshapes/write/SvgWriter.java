@@ -9,8 +9,14 @@ import com.calpano.vectorshapes.element.SvgRawXml;
 /** Renders nodes as SVG. Immutable: each {@code with...} returns a changed copy. */
 public final class SvgWriter {
 
-    /** Two spaces of indentation, six decimals, no XML declaration. */
-    public static final SvgWriter DEFAULT = new SvgWriter(2, NumberFormat.DEFAULT, false, true);
+    /**
+     * Two spaces of indentation, six decimals, no XML declaration: for SVG inside HTML. A file of its own wants
+     * {@link #FILE}, since some readers, such as Graphviz, refuse an image without the declaration.
+     */
+    public static final SvgWriter DEFAULT = new SvgWriter(2, NumberFormat.DEFAULT, false, true, false);
+
+    /** Like {@link #DEFAULT}, but starts with {@code <?xml version="1.0" encoding="UTF-8"?>}, for a file. */
+    public static final SvgWriter FILE = DEFAULT.withDeclaration(true);
 
     /** Everything on one line. */
     public static final SvgWriter COMPACT = DEFAULT.withIndent(-1);
@@ -23,8 +29,11 @@ public final class SvgWriter {
     private final NumberFormat numbers;
     private final boolean declaration;
     private final boolean namespaces;
+    private final boolean lenientText;
 
-    private SvgWriter(int indent, NumberFormat numbers, boolean declaration, boolean namespaces) {
+    private SvgWriter(int indent, NumberFormat numbers, boolean declaration, boolean namespaces,
+            boolean lenientText) {
+        this.lenientText = lenientText;
         this.indent = indent;
         this.numbers = numbers;
         this.declaration = declaration;
@@ -33,7 +42,7 @@ public final class SvgWriter {
 
     /** Spaces per level; negative for no line breaks at all. */
     public SvgWriter withIndent(int spaces) {
-        return new SvgWriter(spaces, numbers, declaration, namespaces);
+        return new SvgWriter(spaces, numbers, declaration, namespaces, lenientText);
     }
 
     /**
@@ -42,17 +51,30 @@ public final class SvgWriter {
      * @throws IllegalArgumentException unless decimals is 0 to 9
      */
     public SvgWriter withDecimals(int decimals) throws IllegalArgumentException {
-        return new SvgWriter(indent, NumberFormat.decimals(decimals), declaration, namespaces);
+        return new SvgWriter(indent, NumberFormat.decimals(decimals), declaration, namespaces, lenientText);
+    }
+
+    /** Writes numbers in this format, for output that has to match another writer's bytes. */
+    public SvgWriter withNumbers(NumberFormat format) {
+        return new SvgWriter(indent, format, declaration, namespaces, lenientText);
+    }
+
+    /**
+     * Whether character data escapes only {@code &} and {@code <}, as XML requires, and leaves {@code >} as it is.
+     * Attributes are always escaped in full.
+     */
+    public SvgWriter withLenientText(boolean value) {
+        return new SvgWriter(indent, numbers, declaration, namespaces, value);
     }
 
     /** Whether to start with {@code <?xml ...?>}. */
     public SvgWriter withDeclaration(boolean value) {
-        return new SvgWriter(indent, numbers, value, namespaces);
+        return new SvgWriter(indent, numbers, value, namespaces, lenientText);
     }
 
     /** Whether the outermost element declares its namespaces; leave them out only to embed it in other SVG. */
     public SvgWriter withNamespaces(boolean value) {
-        return new SvgWriter(indent, numbers, declaration, value);
+        return new SvgWriter(indent, numbers, declaration, value, lenientText);
     }
 
     /**
@@ -77,7 +99,7 @@ public final class SvgWriter {
 
     private void node(StringBuilder b, SvgNode node, int depth, boolean breaks, boolean root) {
         if (node instanceof SvgCharacters text) {
-            escape(b, text.characters(), false);
+            escape(b, text.characters(), false, lenientText);
         } else if (node instanceof SvgRawXml raw) {
             b.append(raw.xml());
         } else if (node instanceof SvgElement<?> element) {
@@ -153,18 +175,18 @@ public final class SvgWriter {
 
     private static void attribute(StringBuilder b, String name, String value) {
         b.append(' ').append(name).append("=\"");
-        escape(b, value, true);
+        escape(b, value, true, false);
         b.append('"');
     }
 
-    private static void escape(StringBuilder b, String text, boolean attribute) {
+    private static void escape(StringBuilder b, String text, boolean attribute, boolean lenient) {
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (c == '&') {
                 b.append("&amp;");
             } else if (c == '<') {
                 b.append("&lt;");
-            } else if (c == '>') {
+            } else if (c == '>' && !lenient) {
                 b.append("&gt;");
             } else if (c == '"' && attribute) {
                 b.append("&quot;");

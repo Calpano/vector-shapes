@@ -50,7 +50,6 @@ final class SvgValues {
 
     private static final String NUMBER = "[+-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?";
     private static final Pattern NUMBER_PATTERN = Pattern.compile(NUMBER);
-    private static final Pattern LENGTH = Pattern.compile("(" + NUMBER + ")(px|in|cm|mm|pt|pc|em|ex|%|)");
     private static final Pattern SEPARATOR = Pattern.compile("[ \t\n\r]*,?[ \t\n\r]*");
     private static final Pattern STEP = Pattern.compile("[ \t\n\r,]*([a-zA-Z]+)[ \t\n\r]*\\(([^()]*)\\)[ \t\n\r]*");
     private static final Map<String, Set<Integer>> STEPS = Map.of("matrix", Set.of(6), "translate", Set.of(1, 2),
@@ -163,8 +162,11 @@ final class SvgValues {
             return length(text);
         }
         if (type == SvgViewBox.class) {
-            List<Double> n = numbers(text);
-            return n.size() == 4 ? new SvgViewBox(n.get(0), n.get(1), n.get(2), n.get(3)) : null;
+            try {
+                return SvgViewBox.parse(text);
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
         }
         if (type == SvgPoints.class) {
             return SvgPoints.of(numbers(text).stream().mapToDouble(Double::doubleValue).toArray());
@@ -212,10 +214,11 @@ final class SvgValues {
     }
 
     private static SvgLength length(String text) {
-        Matcher m = LENGTH.matcher(text);
-        return m.matches()
-                ? new SvgLength(Double.parseDouble(m.group(1)), (SvgLength.Unit) keyword(SvgLength.Unit.class, m.group(2)))
-                : null;
+        try {
+            return SvgLength.parse(text);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static Object keyword(Class<?> type, String text) {

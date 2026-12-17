@@ -1,6 +1,20 @@
 package com.calpano.vectorshapes.api;
 
-/** Writes numbers as SVG has them, and the same way on the JVM and in JavaScript, whose own {@code Double.toString} differ. */
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+/**
+ * Writes numbers as SVG has them, and the same way on the JVM and in JavaScript, whose own {@code Double.toString} differ.
+ * All formats leave out trailing zeros, never use an exponent and never write negative zero. They differ in rounding:
+ * <ul>
+ * <li>{@link #DEFAULT} and {@link #decimals}: the fraction is rounded on its own, half up, after subtracting the
+ * integer part, which is exact.</li>
+ * <li>{@link #roundedAsWhole}: {@code Math.round(|x| * 10^n)}, half up after a multiplication that may itself round.</li>
+ * <li>{@link #likePrintf}: the exact binary value, half to even, as C's {@code printf("%.nf")}.</li>
+ * </ul>
+ * The three differ for values that look like a tie in decimal: 2.675, which is 2.67499999... in binary, gives 2.67, 2.68
+ * and 2.67; 1.115 gives 1.12, 1.12 and 1.11.
+ */
 public final class NumberFormat {
 
     /**
@@ -16,21 +30,59 @@ public final class NumberFormat {
     private final int minDecimals;
     private final int maxDecimals;
 
+    private final Rounding rounding;
+
+    /** How the last decimal is found. */
+    private enum Rounding {
+        FRACTION, WHOLE, EXACT
+    }
+
     private NumberFormat(int minDecimals, int maxDecimals) {
+        this(minDecimals, maxDecimals, Rounding.FRACTION);
+    }
+
+    private NumberFormat(int minDecimals, int maxDecimals, Rounding rounding) {
         this.minDecimals = minDecimals;
         this.maxDecimals = maxDecimals;
+        this.rounding = rounding;
     }
 
     /**
-     * Rounds to this many decimals, without trailing zeros.
+     * Like {@link #decimals}, but rounds as {@code Math.round(|x| * 10^decimals)}: half up, after a multiplication
+     * that may round itself. This is how PlantUML writes numbers, and Java code that formats the same way.
+     *
+     * @throws IllegalArgumentException unless decimals is 0 to 9
+     */
+    public static NumberFormat roundedAsWhole(int decimals) throws IllegalArgumentException {
+        return new NumberFormat(checkDecimals(decimals), decimals, Rounding.WHOLE);
+    }
+
+    /**
+     * As C's {@code printf("%.nf")} in glibc and macOS, without trailing zeros: the exact value of the double, rounded
+     * half to even. A true tie such as 0.125 goes to the even digit, 0.12; 2.675, which is just below its tie in
+     * binary, goes down to 2.67. This is how Graphviz writes coordinates.
+     *
+     * @throws IllegalArgumentException unless decimals is 0 to 9
+     */
+    public static NumberFormat likePrintf(int decimals) throws IllegalArgumentException {
+        return new NumberFormat(checkDecimals(decimals), decimals, Rounding.EXACT);
+    }
+
+    private static int checkDecimals(int decimals) throws IllegalArgumentException {
+        if (decimals < 0 || decimals > 9) {
+            throw new IllegalArgumentException("decimals must be 0 to 9, not " + decimals);
+        }
+        return decimals;
+    }
+
+    /**
+     * Rounds to this many decimals, without trailing zeros. The fraction is rounded half up on its own, see the
+     * class comment; use {@link #likePrintf} to match C.
      *
      * @throws IllegalArgumentException unless decimals is 0 to 9
      */
     public static NumberFormat decimals(int decimals) throws IllegalArgumentException {
-        if (decimals < 0 || decimals > 9) {
-            throw new IllegalArgumentException("decimals must be 0 to 9, not " + decimals);
-        }
-        return new NumberFormat(decimals, decimals);
+        return new NumberFormat(checkDecimals(decimals), decimals);
     }
 
     /** The format for scale factors and angles, whose errors grow with the coordinates. More exact only for the default. */
@@ -67,11 +119,23 @@ public final class NumberFormat {
             decimals++;
             scale *= 10;
         }
-        long whole = (long) absolute;
-        long fraction = Math.round((absolute - whole) * scale);
-        if (fraction >= scale) {
-            whole++;
-            fraction -= scale;
+        long whole;
+        long fraction;
+        if (rounding == Rounding.EXACT) {
+            long all = new BigDecimal(absolute).setScale(decimals, RoundingMode.HALF_EVEN).unscaledValue().longValue();
+            whole = all / scale;
+            fraction = all % scale;
+        } else if (rounding == Rounding.WHOLE) {
+            long all = Math.round(absolute * scale);
+            whole = all / scale;
+            fraction = all % scale;
+        } else {
+            whole = (long) absolute;
+            fraction = Math.round((absolute - whole) * scale);
+            if (fraction >= scale) {
+                whole++;
+                fraction -= scale;
+            }
         }
         if (whole == 0 && fraction == 0) {
             return "0";
