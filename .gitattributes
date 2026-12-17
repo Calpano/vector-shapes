@@ -1,2 +1,3 @@
-# byte for byte as downloaded, their checksums are tested
+# byte for byte as downloaded
 vector-shapes-svg/src/test/resources/corpus/** -text
+vector-shapes-svg/src/test/resources/resvg-tests/** -text

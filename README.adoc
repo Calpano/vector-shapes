@@ -151,6 +151,8 @@ For SVG Tiny, each element must have exactly the attributes and children of W3C'
 The output of every setter, with every keyword, must be valid in W3C's RelaxNG schema of SVG Tiny 1.2, or in that of SVG 1.1 for what goes beyond.
 The 30 added elements are also compared with the SVG 1.1 schema for the children and attributes they allow.
 * `CorpusTest` reads 99 SVG files from GitHub, writes them again and compares the bytes, see <<corpus>>.
+* `ResvgTest` does the same with all 1868 SVG files of the tests of link:https://github.com/linebender/resvg[resvg], see link:vector-shapes-svg/src/test/resources/resvg-tests/README.adoc[their origin].
+Each of them tests a single detail of SVG, where the files of the corpus are from everyday use.
 * `showcase.test.js` runs a drawing in Node, compiled by J2CL and Closure's advanced optimizations, and compares it byte by byte with the JVM's output.
 
 .Known deviations of the SVG Tiny schema from the specification's text
@@ -198,4 +200,5 @@ link:LICENSE[MIT License], copyright (c) 2026 Max Voelkel.
 It does not cover the test files of others, which keep their own licenses:
 
 * the SVG files of the <<corpus>>, see link:vector-shapes-svg/src/test/resources/corpus/README.adoc[the note in their folder],
+* the SVG files of resvg's tests, MIT, see link:vector-shapes-svg/src/test/resources/resvg-tests/README.adoc[the note in their folder],
 * the W3C's schemas, and the tables taken from its specifications, see link:vector-shapes-svg/src/test/resources/README.adoc[their origin].

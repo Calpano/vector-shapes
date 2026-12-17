@@ -175,6 +175,8 @@ class SvgModelTest {
         assertThrows(IllegalArgumentException.class, () -> new SvgRect().strokeDasharray(1, Double.POSITIVE_INFINITY));
         assertThrows(IllegalArgumentException.class, () -> new Path().moveTo(0, Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> new SvgRect().fill("no-color"));
+        assertThrows(IllegalArgumentException.class, () -> SvgColor.of("rgba(0, 50%, 0, 0.5)"));
+        assertThat(SvgColor.of("rgb(0 50% 0)")).isEqualTo(SvgColor.GREEN);
         assertThrows(IllegalArgumentException.class, () -> new SvgG().addPolygon(1, 2, 3));
         assertThrows(IllegalStateException.class, () -> new SvgRect().fill(new SvgLinearGradient()));
         assertThrows(IllegalStateException.class, () -> new SvgG().addUse(new SvgRect()));

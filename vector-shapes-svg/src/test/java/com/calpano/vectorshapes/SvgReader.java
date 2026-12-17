@@ -52,6 +52,7 @@ final class SvgReader {
         EPILOG("text after the root element, mostly a final line break"),
         LINE_ENDS("CR LF line ends"),
         DECLARED_ENTITIES("entities that the file declares"),
+        PREFIX("a namespace prefix for the SVG elements, such as svg:rect"),
         SINGLE_QUOTES("single quotes around attribute values"),
         TAG_LAYOUT("other white space in a tag than one blank before each attribute"),
         EXPANDED_EMPTY("<a></a> for <a/>"),
@@ -77,7 +78,7 @@ final class SvgReader {
     /**
      * A drawing that was read.
      *
-     * @param xml        the file's text, with line ends and entities of the DTD replaced
+     * @param xml        the file's text, with line ends, entities of the DTD and a prefix of the SVG elements replaced
      * @param rootStart  where the root element starts in it
      * @param rootEnd    where it ends
      * @param attributes all attributes of elements that the model knows
@@ -98,6 +99,7 @@ final class SvgReader {
 
     private static final Pattern DOCTYPE = Pattern.compile("<!DOCTYPE[^\\[>]*(\\[.*?]\\s*)?>", Pattern.DOTALL);
     private static final Pattern ENTITY = Pattern.compile("<!ENTITY\\s+([\\w.-]+)\\s+(?:\"([^\"]*)\"|'([^']*)')\\s*>");
+    private static final Pattern PREFIXED_ROOT = Pattern.compile("<([\\w.-]+):svg\\s[^>]*?\\sxmlns:\\1\\s*=");
     private static final Pattern TAG = Pattern.compile("<[^\\s/>]+((?:\\s+[^\\s=]+\\s*=\\s*(?:\"[^\"]*\"|'[^']*'))*+)\\s*/?>");
     private static final Pattern ATTRIBUTE = Pattern.compile("(\\s+)[^\\s=]+(\\s*=\\s*)(\"[^\"]*\"|'[^']*')");
     private static final XMLInputFactory FACTORY = factory();
@@ -142,9 +144,11 @@ final class SvgReader {
      */
     private Drawing read(String text) throws XMLStreamException, IllegalArgumentException {
         String lines = text.replace("\r\n", "\n").replace('\r', '\n');
-        xml = expandEntities(lines);
+        String expanded = expandEntities(lines);
+        xml = removePrefix(expanded);
         found(Syntax.LINE_ENDS, !lines.equals(text));
-        found(Syntax.DECLARED_ENTITIES, !xml.equals(lines));
+        found(Syntax.DECLARED_ENTITIES, !expanded.equals(lines));
+        found(Syntax.PREFIX, !xml.equals(expanded));
         in = (XMLStreamReader2) FACTORY.createXMLStreamReader(new StringReader(xml));
         while (in.next() != XMLStreamConstants.START_ELEMENT) {
             continue;
@@ -175,6 +179,16 @@ final class SvgReader {
             body = body.replace("&" + entity.group(1) + ";", entity.group(2) == null ? entity.group(3) : entity.group(2));
         }
         return xml.substring(0, doctype.end()) + body;
+    }
+
+    /** Makes SVG the default namespace, if the root element has a prefix. */
+    private static String removePrefix(String xml) {
+        Matcher root = PREFIXED_ROOT.matcher(xml);
+        if (!root.find()) {
+            return xml;
+        }
+        String prefix = root.group(1);
+        return xml.replace("<" + prefix + ":", "<").replace("</" + prefix + ":", "</").replace("xmlns:" + prefix, "xmlns");
     }
 
     private SvgElement<?> element() throws XMLStreamException {

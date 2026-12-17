@@ -1,0 +1,14 @@
+= SVG Files of resvg's Tests
+
+All 1868 SVG files of the regression tests of link:https://github.com/linebender/resvg[resvg], unchanged, from
+link:https://github.com/linebender/resvg/tree/d08bae066591076d8a77abf5b834ad19b91ea9c2/crates/resvg/tests[`crates/resvg/tests`]
+at commit `d08bae066591076d8a77abf5b834ad19b91ea9c2` of 13 December 2026.
+This is the maintained version of the link:https://github.com/linebender/resvg-test-suite[resvg-test-suite].
+
+Copyright 2017 the Resvg Authors, see `AUTHORS`.
+resvg is licensed under Apache-2.0 or MIT; they are used here under MIT, see `LICENSE-MIT`.
+They are used only for tests and are not in the jar of vector-shapes.
+
+Left out: the PNG files with the expected pictures, the fonts, and other images that some tests refer to.
+
+To update, copy the SVG files of the folders `tests`, `extra` and `resources` from a newer commit, and change the commit and the count here and in `ResvgTest`.

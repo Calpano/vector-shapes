@@ -223,7 +223,8 @@ public record SvgColor(int red, int green, int blue, double alpha) implements IC
 
     /**
      * Reads {@code #rgb}, {@code #rgba}, {@code #rrggbb}, {@code #rrggbbaa}, {@code rgb()} and {@code hsl()} with or
-     * without alpha, {@code transparent}, or one of the names of CSS.
+     * without alpha, {@code transparent}, or one of the names of CSS. As in CSS, {@code rgb()} with commas must not mix
+     * numbers and percentages.
      *
      * @throws IllegalArgumentException if it is none of these, or a component is out of range
      */
@@ -279,6 +280,11 @@ public record SvgColor(int red, int green, int blue, double alpha) implements IC
         }
         double alpha = arguments.size() == 3 ? 1 : fraction(arguments.get(3));
         if (function.equals("rgb") || function.equals("rgba")) {
+            boolean percent = arguments.get(0).endsWith("%");
+            boolean mixed = percent != arguments.get(1).endsWith("%") || percent != arguments.get(2).endsWith("%");
+            if (mixed && inner.indexOf(',') >= 0) {
+                return null;
+            }
             return new SvgColor(component(arguments.get(0)), component(arguments.get(1)), component(arguments.get(2)),
                     alpha);
         }
