@@ -37,7 +37,7 @@ import static com.google.common.truth.Truth.assertWithMessage;
  */
 class CorpusTest {
 
-    private static final int FILES = 487;
+    private static final int FILES = 99;
     private static final Pattern ENCODING = Pattern.compile("^<\\?xml[^>]*encoding=[\"']([\\w.-]+)[\"']");
     private static final Pattern META = Pattern.compile("^(?:ddot\\.it/this )?\\.\\. ?([a-z0-9 ]+?) ?\\.\\. (.+)$");
 
@@ -184,10 +184,10 @@ class CorpusTest {
     /** What was reached once must not get worse. Few files are written in the writer's own style. */
     @Test
     void asManyFilesAreIdenticalAsBefore() {
-        assertThat(CASES.stream().filter(Case::isIdentical).count()).isAtLeast(4);
-        assertThat(CASES.stream().filter(Case::isIdenticalRoot).count()).isAtLeast(17);
-        assertThat(CASES.stream().filter(c -> c.literal().equals(c.drawing().rootXml())).count()).isAtLeast(175);
-        assertThat(attributes(Fate.TYPED).count()).isAtLeast(73_618);
+        assertThat(CASES.stream().filter(Case::isIdentical).count()).isAtLeast(2);
+        assertThat(CASES.stream().filter(Case::isIdenticalRoot).count()).isAtLeast(5);
+        assertThat(CASES.stream().filter(c -> c.literal().equals(c.drawing().rootXml())).count()).isAtLeast(38);
+        assertThat(attributes(Fate.TYPED).count()).isAtLeast(7_561);
     }
 
     private static String report() {

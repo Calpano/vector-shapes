@@ -1,0 +1,99 @@
+0009-flow.svg	1	<set>
+0020-diagram.svg	1	<switch> required-features
+0029-spin.svg	1	shape-rendering
+0046-add.svg	1	stroke-opacity isolation
+0065-fp.svg	2	98 pairs
+0077-bezier-curve-demo.svg	1	<script>
+0082-noise.svg	1	<rect> <filter> <feTurbulence> unit-percent opacity filter-use
+0097-chart.svg	1	<desc>
+0102-home.svg	1	<polyline> path-l path-v path-a path-joined-flags paint-none stroke-width stroke-linecap stroke-linejoin class
+0113-write-once.svg	2	43 pairs
+0152-map.svg	1	<line> <polygon> color-current
+0162-us.svg	2	41 pairs
+0167-map.svg	1	xml-single-quotes <title> path-A path-several-subpaths
+0175-switch.svg	1	xml-foreign-attribute
+0179-readme.svg	1	dominant-baseline
+0213-us.svg	1	<marker> marker-use
+0223-clouds.svg	1	<feDisplacementMap> <feGaussianBlur>
+0224-hero.svg	2	141 pairs
+0243-sj.svg	1	clipPathUnits
+0253-title.svg	3	byte-identical
+0261-01.svg	1	xml-empty-pair root-viewbox-offset <circle> color-rgba
+0272-ma.svg	1	unit-ex
+0275-deps.svg	1	unit-pt transform-scale transform-rotate transform-list
+0278-lr.svg	1	<clipPath> fill-opacity
+0311-readme.svg	1	xml-entity
+0318-mq.svg	1	<metadata>
+0340-loading.svg	1	<radialGradient> stroke-dashoffset transform-origin gradientTransform gradient-focus
+0341-cli-mermaid.svg	3	byte-identical
+0350-loading.svg	1	transform-rotate-around
+0356-bq.svg	1	path-L number-leading-dot number-joined-decimals
+0364-sky.svg	1	<feColorMatrix> display style-attribute
+0370-ga.svg	1	root-no-size <g> <path> path-M path-H path-h path-V path-close path-repeated-command color-hex6 fill-rule
+0373-isc.svg	1	<linearGradient> rect-rounded paint-server stop-opacity
+0380-pipeline.svg	1	xml-character-reference
+0423-34html.svg	1	xml-crlf xml-foreign-element root-base-profile <foreignObject>
+0430-3.svg	1	stroke-miterlimit
+0433-5221.svg	1	xml-comment
+0436-i.svg	1	<feComposite> <feFlood> data-attribute
+0464-bitlogic.svg	2	219 pairs
+0470-ae.svg	1	path-m path-c enable-background
+0481-spinner.svg	1	<animateTransform> unit-px color-hex3 stroke-dasharray animation-key-times
+0549-proxy-diagram.svg	2	162 pairs
+0553-spectrum.svg	1	unit-in
+0558-manual.svg	1	<flowRoot>
+0559-share.svg	1	xml-entity-declaration
+0561-example.svg	1	xml-other-encoding xml-processing-instruction
+0565-notify-zh.svg	1	xml-non-ascii xml-lang path-S font-weight text-length aria
+0568-ssd.svg	2	243 pairs
+0569-03font.svg	1	xml-declaration xml-standalone xml-doctype root-no-viewbox root-version <defs> <font-face> font-family event-attribute
+0575-comp-3.svg	1	<image> <feComponentTransfer> <feMerge>
+0576-hail.svg	1	css-@keyframes
+0580-playit.svg	1	paint-order font-style font-variant word-spacing
+0582-extrude.svg	1	xml-cdata <feConvolveMatrix>
+0583-water.svg	1	css-variable
+0585-liquid-glass.svg	1	<feBlend> <feImage> <feOffset>
+0586-map.svg	2	500 pairs
+0590-images.svg	1	href-data
+0591-feimage-reference-cycles.svg	1	<svg>-nested
+0592-oval.svg	1	<feMorphology>
+0598-lighting.svg	2	29 pairs
+0599-noise.svg	1	<feSpecularLighting> filterUnits primitiveUnits
+0602-pattern.svg	1	color-transparent
+0603-all3.svg	2	88 pairs
+0604-shapes.svg	1	<ellipse> path-Q path-T
+0606-tolerant-parsing.svg	1	color-hex-alpha color-hsl clip-path
+0607-rejected.svg	1	number-exponent gradientUnits
+0610-color-length-parsing.svg	1	unit-em color-rgb color-icc paint-fallback
+0612-bc.svg	1	clip-rule image-rendering gradient-inherits
+0613-n.svg	1	unit-mm
+0618-light-bg.svg	1	<pattern> transform-skewX transform-matrix patternUnits patternTransform
+0619-example4.svg	1	xml-multiline-tag <a> <text> color-name font-size text-anchor transform-translate transform-skewY xlink-href
+0622-arch6.svg	1	<feDropShadow>
+0625-slice.svg	2	59 pairs
+0627-tick-mask.svg	1	maskContentUnits
+0635-stage.svg	1	css-@import css-pseudo-class
+0636-zzz.svg	2	60 pairs
+0641-about.svg	1	baseline-shift writing-mode
+0642-12.svg	1	spreadMethod
+0645-in.svg	2	66 pairs
+0647-seven.svg	1	<mask> path-C maskUnits mask
+0650-xcbr.svg	1	<animate> vector-effect pointer-events animation-chained
+0656-heart.svg	1	path-s animation-splines
+0657-demo-zh.svg	2	134 pairs
+0658-demo.svg	1	mix-blend-mode text-rendering
+0659-out.svg	1	<symbol>
+0660-37.svg	1	text-decoration markerUnits text-position-list
+0661-example1.svg	1	<tspan> <textPath> orient text-path-offset
+0665-groundtexture.svg	1	<feDiffuseLighting> <feTile>
+0668-metal.svg	2	373 pairs
+0671-ha-org-mermaid.svg	2	218 pairs
+0672-pagespeed.svg	2	388 pairs
+0675-1kb.svg	1	xml-space <style> transform-css css-@media
+0686-wave.svg	1	preserve-aspect-ratio <use> <animateMotion> <mpath> path-q path-t overflow href
+0687-loading.svg	1	xml-no-namespace
+0691-diagram.svg	2	319 pairs
+0696-clickme4.svg	1	unit-cm alignment-baseline filter-function
+0701-example3.svg	1	visibility
+0704-example.svg	1	css-@font-face
+0710-loading.svg	1	letter-spacing

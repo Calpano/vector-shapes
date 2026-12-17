@@ -1,0 +1,222 @@
+xml-declaration	<?xml ...?>
+xml-standalone	standalone in the XML declaration
+xml-bom	byte order mark
+xml-other-encoding	declares another encoding than UTF-8
+xml-crlf	Windows line ends
+xml-doctype	<!DOCTYPE>
+xml-entity-declaration	<!ENTITY> in the document type
+xml-comment	<!-- -->
+xml-cdata	<![CDATA[ ]]>
+xml-processing-instruction	<?name ...?> other than the XML declaration
+xml-single-quotes	attribute value in single quotes
+xml-entity	&amp; &lt; &gt; &quot; &apos;
+xml-character-reference	&#10; or &#xA;
+xml-non-ascii	characters beyond ASCII
+xml-empty-pair	empty element as start and end tag
+xml-multiline-tag	line break between attributes
+xml-prefixed-svg	SVG elements with a namespace prefix
+xml-no-namespace	root without the SVG namespace
+xml-foreign-element	element of another namespace
+xml-foreign-attribute	attribute of another namespace
+xml-space	xml:space
+xml-lang	xml:lang or lang
+root-no-size	root without width and height
+root-no-viewbox	root without viewBox
+root-viewbox-offset	viewBox that does not start at 0 0
+root-version	version
+root-base-profile	baseProfile
+preserve-aspect-ratio	preserveAspectRatio
+<g>	group
+<defs>	definitions
+<symbol>	symbol
+<use>	use
+<switch>	switch
+<a>	link
+<view>	view
+<title>	title
+<desc>	description
+<metadata>	metadata
+<style>	style sheet
+<script>	script
+<image>	image
+<foreignObject>	foreign object
+<path>	path
+<rect>	rectangle
+<circle>	circle
+<ellipse>	ellipse
+<line>	line
+<polyline>	polyline
+<polygon>	polygon
+<text>	text
+<tspan>	part of a text
+<textPath>	text on a path
+<linearGradient>	linear gradient
+<radialGradient>	radial gradient
+<pattern>	pattern
+<clipPath>	clip path
+<mask>	mask
+<marker>	marker
+<filter>	filter
+<animate>	animation
+<set>	animation in one step
+<animateTransform>	animated transformation
+<animateMotion>	motion along a path
+<mpath>	path of a motion
+<font-face>	font
+<flowRoot>	flowing text of SVG 1.2 drafts
+<meshgradient>	mesh gradient of SVG 2 drafts
+<svg>-nested	svg in svg
+<feBlend>	filter primitive
+<feColorMatrix>	filter primitive
+<feComponentTransfer>	filter primitive
+<feComposite>	filter primitive
+<feConvolveMatrix>	filter primitive
+<feDiffuseLighting>	filter primitive
+<feDisplacementMap>	filter primitive
+<feDropShadow>	filter primitive
+<feFlood>	filter primitive
+<feGaussianBlur>	filter primitive
+<feImage>	filter primitive
+<feMerge>	filter primitive
+<feMorphology>	filter primitive
+<feOffset>	filter primitive
+<feSpecularLighting>	filter primitive
+<feTile>	filter primitive
+<feTurbulence>	filter primitive
+rect-rounded	rect with rx or ry
+path-M	move, absolute
+path-m	move, relative
+path-L	line, absolute
+path-l	line, relative
+path-H	horizontal line, absolute
+path-h	horizontal line, relative
+path-V	vertical line, absolute
+path-v	vertical line, relative
+path-C	cubic curve, absolute
+path-c	cubic curve, relative
+path-S	smooth cubic curve, absolute
+path-s	smooth cubic curve, relative
+path-Q	quadratic curve, absolute
+path-q	quadratic curve, relative
+path-T	smooth quadratic curve, absolute
+path-t	smooth quadratic curve, relative
+path-A	arc, absolute
+path-a	arc, relative
+path-close	Z or z
+path-several-subpaths	more than one move
+path-repeated-command	command letter left out when it repeats
+path-joined-flags	arc flags without separators
+number-leading-dot	.5
+number-joined-decimals	1.5.5 for 1.5 0.5
+number-exponent	1e-5
+unit-px	length in px
+unit-pt	length in pt
+unit-mm	length in mm
+unit-cm	length in cm
+unit-in	length in in
+unit-em	length in em
+unit-ex	length in ex
+unit-percent	length in %
+color-hex6	#rrggbb
+color-hex3	#rgb
+color-hex-alpha	#rrggbbaa or #rgba
+color-name	red
+color-rgb	rgb()
+color-rgba	rgba()
+color-hsl	hsl() or hsla()
+color-current	currentColor
+color-transparent	transparent
+color-icc	icc-color()
+paint-none	none
+paint-server	url() as fill or stroke
+paint-fallback	url() with a color behind it
+opacity	attribute or CSS property
+fill-opacity	attribute or CSS property
+stroke-opacity	attribute or CSS property
+stop-opacity	attribute or CSS property
+fill-rule	attribute or CSS property
+clip-rule	attribute or CSS property
+stroke-width	attribute or CSS property
+stroke-linecap	attribute or CSS property
+stroke-linejoin	attribute or CSS property
+stroke-miterlimit	attribute or CSS property
+stroke-dasharray	attribute or CSS property
+stroke-dashoffset	attribute or CSS property
+vector-effect	attribute or CSS property
+paint-order	attribute or CSS property
+mix-blend-mode	attribute or CSS property
+isolation	attribute or CSS property
+enable-background	attribute or CSS property
+display	attribute or CSS property
+visibility	attribute or CSS property
+overflow	attribute or CSS property
+pointer-events	attribute or CSS property
+shape-rendering	attribute or CSS property
+text-rendering	attribute or CSS property
+image-rendering	attribute or CSS property
+font-family	attribute or CSS property
+font-size	attribute or CSS property
+font-weight	attribute or CSS property
+font-style	attribute or CSS property
+font-variant	attribute or CSS property
+text-anchor	attribute or CSS property
+text-decoration	attribute or CSS property
+letter-spacing	attribute or CSS property
+word-spacing	attribute or CSS property
+dominant-baseline	attribute or CSS property
+alignment-baseline	attribute or CSS property
+baseline-shift	attribute or CSS property
+writing-mode	attribute or CSS property
+transform-translate	translate()
+transform-scale	scale()
+transform-rotate	rotate()
+transform-skewX	skewX()
+transform-skewY	skewY()
+transform-matrix	matrix()
+transform-rotate-around	rotate() with a center
+transform-list	several transformations in one attribute
+transform-css	transform as a CSS property
+transform-origin	transform-origin
+gradientUnits	attribute
+gradientTransform	attribute
+spreadMethod	attribute
+patternUnits	attribute
+patternContentUnits	attribute
+patternTransform	attribute
+clipPathUnits	attribute
+maskUnits	attribute
+maskContentUnits	attribute
+markerUnits	attribute
+orient	attribute
+filterUnits	attribute
+primitiveUnits	attribute
+gradient-focus	fx or fy
+gradient-inherits	gradient that refers to another
+clip-path	clip-path
+mask	mask
+marker-use	marker, marker-start, marker-mid or marker-end
+filter-use	filter
+filter-function	filter with a CSS function
+text-position-list	x, y, dx or dy with several numbers
+text-rotate	rotate of characters
+text-length	textLength
+text-path-offset	startOffset
+style-attribute	style attribute
+class	class
+css-variable	var()
+css-@media	@media
+css-@keyframes	@keyframes
+css-@font-face	@font-face
+css-@import	@import
+css-@supports	@supports
+css-pseudo-class	:hover, :root and others
+href	href without xlink
+xlink-href	xlink:href
+href-data	data: URI
+event-attribute	onclick, onload and others
+data-attribute	data-*
+aria	role or aria-*
+required-features	requiredFeatures, requiredExtensions or systemLanguage
+animation-key-times	keyTimes
+animation-splines	keySplines
+animation-chained	begin with an event or another animation

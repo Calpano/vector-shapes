@@ -5,7 +5,7 @@ They are *not* offered for any other use: not as icons, logos, artwork or templa
 
 * The files are not part of the vector-shapes library, are not in its jar, and are not covered by its license.
 * Each file belongs to its authors. This project claims no rights in the files and grants none.
-* Names, logos and brands belong to their owners. Their presence here implies no connection with them and no endorsement by them.
+* Files that seem to show logos or brands were left out. Names and brands that still occur belong to their owners; their presence here implies no connection with them and no endorsement by them.
 * To use a file for anything else, go to its source and follow the terms there.
 
 Next to each `foo.svg` are:
@@ -13,6 +13,8 @@ Next to each `foo.svg` are:
 `foo.meta.ddot`:: Its source, repository and license, and the copyright line if one was found.
 `foo.license.txt`:: The license text of that repository, from the same commit as the file.
 `foo.notice.txt`:: The repository's `NOTICE`, if the license is Apache-2.0 and there is one.
+
+`features.tsv`, `files.tsv` and `core.tsv` tell which features of SVG the files use, and why they were selected.
 
 The license is the one of the repository; whether it covers the file was not checked.
 

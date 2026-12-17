@@ -150,7 +150,7 @@ Their jars have the sources that J2CL needs.
 For SVG Tiny, each element must have exactly the attributes and children of W3C's link:https://www.w3.org/TR/SVGTiny12/elementTable.html[element table].
 The output of every setter, with every keyword, must be valid in W3C's RelaxNG schema of SVG Tiny 1.2, or in that of SVG 1.1 for what goes beyond.
 The 30 added elements are also compared with the SVG 1.1 schema for the children and attributes they allow.
-* `CorpusTest` reads 487 SVG files from GitHub, writes them again and compares the bytes, see <<corpus>>.
+* `CorpusTest` reads 99 SVG files from GitHub, writes them again and compares the bytes, see <<corpus>>.
 * `showcase.test.js` runs a drawing in Node, compiled by J2CL and Closure's advanced optimizations, and compares it byte by byte with the JVM's output.
 
 .Known deviations of the SVG Tiny schema from the specification's text
@@ -163,19 +163,30 @@ The 30 added elements are also compared with the SVG 1.1 schema for the children
 IMPORTANT: The SVG files of the corpus are published here only to test SVG features, not for any other use.
 They are not covered by the license of this project, see link:vector-shapes-svg/src/test/resources/corpus/README.adoc[the note in their folder].
 
-`vector-shapes-svg/src/test/resources/corpus` has 487 SVG files from 459 GitHub repositories, as they were downloaded.
+`vector-shapes-svg/src/test/resources/corpus` has 99 SVG files from 91 GitHub repositories, as they were downloaded.
 Each `foo.svg` has a `foo.meta.ddot`, in link:https://ddot.it[ddot.it] syntax, with its source URL at a fixed commit, repository, license, copyright, time and checksum.
 `foo.license.txt` is the license text of that repository at the same commit, and `foo.notice.txt` its notice, if the license is Apache-2.0 and there is one.
 Only repositories with a permissive license were used.
-That is the license of the repository. Files whose own text names another license or rights holder were removed; whether the license covers each of the others, logos above all, was not checked.
+That is the license of the repository. Files whose own text names another license or rights holder were removed, and so were those that seem to show a logo, a brand or an illustration of unclear origin. Whether the license really covers each of the others was not checked.
+
+The files are a selection from a larger download, made by the features of SVG that they use, such as `<clipPath>`, relative arcs or `#rgb`:
+
+features.tsv:: The 222 features, one per line: name, tab, meaning.
+files.tsv:: File name, tab, and a `0` or `1` for each line of `features.tsv`.
+core.tsv:: Why a file was selected: as the smallest one with some feature (`1`), to cover 80% of all pairs of features that occur together in some file of the download (`2`), or because it comes out byte-identical (`3`).
+
+All steps can be repeated in a folder that git ignores. Which files to copy from there to the corpus is in its `core.tsv`.
 
 [source,console]
 ----
-$ vector-shapes-svg/src/test/scripts/fetch-corpus.py vector-shapes-svg/src/test/resources/corpus 600   # adds files up to 600; needs gh
+$ cd vector-shapes-svg/src/test/scripts
+$ ./fetch-corpus.py ../../../../corpus-full 600                    # adds files up to 600; needs gh
+$ ./fetch-pairs.py ../../../../corpus-full 60                      # searches an hour for pairs of features that are missing
+$ ./classify-corpus.py ../../../../corpus-full ../../../../corpus-full
 ----
 
 The test demands that every file can be read, that a second round trip changes no byte, and that the reader can name a reason for each file that the first one changes.
-Four files come out byte-identical.
+Two files come out byte-identical.
 The others mostly differ in what the model does not keep: the XML declaration, line breaks between attributes, `#FFF` for `#ffffff`, the layout of path data, and decimals beyond the sixth.
 `target/corpus-report.adoc` has the counts, and lists which values stayed text and which elements and attributes the model does not know.
 

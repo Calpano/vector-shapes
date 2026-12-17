@@ -38,10 +38,11 @@ def api(path):
         done = subprocess.run(["gh", "api", path], capture_output=True, text=True)
         if done.returncode == 0:
             return json.loads(done.stdout)
-        if "rate limit" not in done.stderr.lower():
+        wait = re.search(r"try again in ([\d.]+)s", done.stderr)
+        if not wait and not re.search("rate limit|HTTP 429", done.stderr, re.I):
             print("  no answer:", path[:90], done.stderr.strip()[:90], file=sys.stderr)
             return None
-        time.sleep(20 * (attempt + 1))
+        time.sleep(float(wait[1]) + 2 if wait else 20 * (attempt + 1))
     return None
 
 
@@ -124,44 +125,40 @@ def is_plain(value):
     return not re.search(r"\.\.|,,|;;|!!|\s{2}|\n", value)
 
 
-def main():
-    corpus = pathlib.Path(sys.argv[1])
-    count = int(sys.argv[2]) if len(sys.argv) > 2 else 500
-    corpus.mkdir(parents=True, exist_ok=True)
-    sources, hashes, per_repository = set(), set(), {}
-    for meta in corpus.glob("*.meta.ddot"):
-        text = meta.read_text("utf-8")
-        sources.add(re.search(r"\.\. source \.\. (\S+)", text)[1])
-        hashes.add(re.search(r"\.\.sha256\.\. (\S+)", text)[1])
-        repository = re.search(r"\.\.repository\.\. https://github.com/(\S+)", text)[1]
-        svg = meta.with_name(meta.name.replace(".meta.ddot", ".svg"))
-        if not svg.with_suffix(".license.txt").exists():
-            add_license_texts(svg, repository, commit_of(text), re.search(r"\.\.license\.\. (\S+)", text)[1])
-        per_repository[repository] = per_repository.get(repository, 0) + 1
-    number = len(sources)
-    last = max((int(meta.name[:4]) for meta in corpus.glob("*.meta.ddot")), default=0)
-    for query, item in candidates() if number < count else ():
-        repository, url = item["repository"]["full_name"], item["html_url"]
-        if url in sources or per_repository.get(repository, 0) >= MAX_PER_REPOSITORY or not is_plain(url):
-            continue
+def raw_url(url):
+    return url.replace("https://github.com/", "https://raw.githubusercontent.com/", 1).replace("/blob/", "/", 1)
+
+
+class Corpus:
+    """The folder with the files, and what must not be added a second time."""
+
+    def __init__(self, folder):
+        self.folder = folder
+        folder.mkdir(parents=True, exist_ok=True)
+        self.sources, self.hashes, self.per_repository = set(), set(), {}
+        for meta in folder.glob("*.meta.ddot"):
+            text = meta.read_text("utf-8")
+            self.sources.add(re.search(r"\.\. source \.\. (\S+)", text)[1])
+            self.hashes.add(re.search(r"\.\.sha256\.\. (\S+)", text)[1])
+            repository = re.search(r"\.\.repository\.\. https://github.com/(\S+)", text)[1]
+            svg = meta.with_name(meta.name.replace(".meta.ddot", ".svg"))
+            if not svg.with_suffix(".license.txt").exists():
+                add_license_texts(svg, repository, commit_of(text), re.search(r"\.\.license\.\. (\S+)", text)[1])
+            self.per_repository[repository] = self.per_repository.get(repository, 0) + 1
+        self.count = len(self.sources)
+        self.last = max((int(meta.name[:4]) for meta in folder.glob("*.meta.ddot")), default=0)
+
+    def add(self, repository, url, path, data, found_by):
+        """Writes the file and what belongs to it. Returns its name, or None if it has no open license."""
         license = license_of(repository)
         if license is None:
-            continue
-        sources.add(url)
-        try:
-            data = download(url.replace("https://github.com/", "https://raw.githubusercontent.com/", 1)
-                            .replace("/blob/", "/", 1))
-        except OSError as e:
-            print("  no download:", url, e, file=sys.stderr)
-            continue
-        reason = refusal(data, hashes)
-        if reason:
-            print("  refused:", url, reason, file=sys.stderr)
-            continue
+            return None
         spdx, license_url, copyright = license
         sha = hashlib.sha256(data).hexdigest()
-        slug = re.sub(r"[^a-z0-9]+", "-", pathlib.PurePosixPath(item["path"]).stem.lower()).strip("-")[:40].strip("-")
-        name = f"{last + 1:04d}-{slug}" if slug else f"{last + 1:04d}"
+        slug = re.sub(r"[^a-z0-9]+", "-", pathlib.PurePosixPath(path).stem.lower()).strip("-")[:40].strip("-")
+        name = f"{self.last + 1:04d}-{slug}" if slug else f"{self.last + 1:04d}"
+        if not add_license_texts(self.folder / f"{name}.svg", repository, commit_of(url), spdx):
+            return None
         now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         lines = [f"ddot.it/this .. source .. {url}", f"..repository.. https://github.com/{repository}",
                  f"..retrieved.. {now}", f"..license.. {spdx}", f"..license file.. {license_url}"]
@@ -169,18 +166,40 @@ def main():
             copyright = re.sub(r"\s*<?\S+@\S+>?", "", re.sub(r"\s+", " ", copyright))
         if copyright and is_plain(copyright):
             lines.append(f"..copyright.. {copyright}")
-        lines += [f"..found by.. {query}", f"..sha256.. {sha}"]
-        if not add_license_texts(corpus / f"{name}.svg", repository, commit_of(url), spdx):
+        lines += [f"..found by.. {found_by}", f"..sha256.. {sha}"]
+        (self.folder / f"{name}.svg").write_bytes(data)
+        (self.folder / f"{name}.meta.ddot").write_text("\n".join(lines) + "\n", "utf-8")
+        self.hashes.add(sha)
+        self.per_repository[repository] = self.per_repository.get(repository, 0) + 1
+        self.count += 1
+        self.last += 1
+        return name
+
+
+def main():
+    corpus = Corpus(pathlib.Path(sys.argv[1]))
+    count = int(sys.argv[2]) if len(sys.argv) > 2 else 500
+    for query, item in candidates() if corpus.count < count else ():
+        repository, url = item["repository"]["full_name"], item["html_url"]
+        if url in corpus.sources or corpus.per_repository.get(repository, 0) >= MAX_PER_REPOSITORY or not is_plain(url):
             continue
-        (corpus / f"{name}.svg").write_bytes(data)
-        (corpus / f"{name}.meta.ddot").write_text("\n".join(lines) + "\n", "utf-8")
-        hashes.add(sha)
-        per_repository[repository] = per_repository.get(repository, 0) + 1
-        number += 1
-        last += 1
-        if number >= count:
+        if license_of(repository) is None:
+            continue
+        corpus.sources.add(url)
+        try:
+            data = download(raw_url(url))
+        except OSError as e:
+            print("  no download:", url, e, file=sys.stderr)
+            continue
+        reason = refusal(data, corpus.hashes)
+        if reason:
+            print("  refused:", url, reason, file=sys.stderr)
+            continue
+        corpus.add(repository, url, item["path"], data, query)
+        if corpus.count >= count:
             break
-    print(f"{number} files", file=sys.stderr)
+    print(f"{corpus.count} files", file=sys.stderr)
 
 
-main()
+if __name__ == "__main__":
+    main()
