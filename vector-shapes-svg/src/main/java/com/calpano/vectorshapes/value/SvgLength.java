@@ -93,7 +93,11 @@ public record SvgLength(double value, Unit unit) implements ISvgValue {
         return new SvgLength(Double.parseDouble(number), found);
     }
 
-    /** The length in user units, an inch being 96 of them; null for units that depend on the font or the viewport. */
+    /**
+     * The length in CSS user units, as SVG viewers draw it: 96 per inch, so {@code 72pt} is 96. Null for units that
+     * depend on the font or the viewport. Not what every program does with a unit: Graphviz, for one, takes the number
+     * of an image's width and height as pixels whatever their unit; {@link #value} is that number.
+     */
     public Double userUnits() {
         switch (unit) {
             case USER:
