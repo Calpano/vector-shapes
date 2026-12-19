@@ -4,9 +4,12 @@ import com.calpano.vectorshapes.api.NumberFormat;
 import com.calpano.vectorshapes.api.Path;
 import com.calpano.vectorshapes.value.IKeyword;
 import com.calpano.vectorshapes.value.ISvgValue;
+import com.calpano.vectorshapes.value.SvgLength;
+import com.calpano.vectorshapes.value.SvgNumbers;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 /** An attribute name with the Java type of its values. {@link SvgAttributes} has all that the model knows. */
 public final class SvgAttribute<T> {
@@ -16,11 +19,21 @@ public final class SvgAttribute<T> {
     private final String name;
     private final Kind kind;
     private final String separator;
+    /** The keywords that a keyword attribute may have, or null. */
+    private final IKeyword[] keywords;
+    /** Reads the value of a {@link Kind#VALUE}, or null. */
+    private final Function<String, ?> parser;
 
     private SvgAttribute(String name, Kind kind, String separator) {
+        this(name, kind, separator, null, null);
+    }
+
+    private SvgAttribute(String name, Kind kind, String separator, IKeyword[] keywords, Function<String, ?> parser) {
         this.name = name;
         this.kind = kind;
         this.separator = separator;
+        this.keywords = keywords;
+        this.parser = parser;
     }
 
     public static SvgAttribute<Double> number(String name) {
@@ -49,16 +62,21 @@ public final class SvgAttribute<T> {
         return new SvgAttribute<>(name, Kind.FLAG, null);
     }
 
-    public static <K extends IKeyword> SvgAttribute<K> keyword(String name) {
-        return new SvgAttribute<>(name, Kind.KEYWORD, null);
+    /** One of {@code values}, which {@link #read} knows by their {@link IKeyword#keyword}. */
+    public static <K extends IKeyword> SvgAttribute<K> keyword(String name, K[] values) {
+        return new SvgAttribute<>(name, Kind.KEYWORD, null, values, null);
     }
 
-    public static <K extends IKeyword> SvgAttribute<List<K>> keywords(String name, String separator) {
-        return new SvgAttribute<>(name, Kind.KEYWORDS, separator);
+    public static <K extends IKeyword> SvgAttribute<List<K>> keywords(String name, String separator, K[] values) {
+        return new SvgAttribute<>(name, Kind.KEYWORDS, separator, values, null);
     }
 
-    public static <V extends ISvgValue> SvgAttribute<V> value(String name) {
-        return new SvgAttribute<>(name, Kind.VALUE, null);
+    /**
+     * A value of its own type, which {@code parser} reads from the attribute's text, without white space around it.
+     * The parser throws IllegalArgumentException for text it cannot read.
+     */
+    public static <V extends ISvgValue> SvgAttribute<V> value(String name, Function<String, V> parser) {
+        return new SvgAttribute<>(name, Kind.VALUE, null, null, parser);
     }
 
     public static SvgAttribute<Path> path(String name) {
@@ -73,6 +91,65 @@ public final class SvgAttribute<T> {
     /** Whether the value may have a unit. */
     public boolean isLength() {
         return kind == Kind.LENGTH;
+    }
+
+    /**
+     * The value that attribute text stands for, or null where the type cannot express it, as with {@code inherit}.
+     * Mostly a {@code T}; for a {@link #isLength length} with a unit, such as {@code 5mm}, an {@link SvgLength}, which
+     * {@code IElement.length} takes.
+     */
+    public Object read(String text) {
+        try {
+            String trimmed = text.trim();
+            switch (kind) {
+                case TEXT:
+                    return text;
+                case NUMBER:
+                    return SvgNumbers.isNumber(trimmed) ? Double.valueOf(trimmed) : null;
+                case LENGTH:
+                    return SvgNumbers.isNumber(trimmed) ? Double.valueOf(trimmed) : SvgLength.parse(trimmed);
+                case FLAG:
+                    return trimmed.equals("true") ? Boolean.TRUE : trimmed.equals("false") ? Boolean.FALSE : null;
+                case KEYWORD:
+                    return keyword(trimmed);
+                case KEYWORDS:
+                    List<IKeyword> found = new ArrayList<>();
+                    for (String word : SvgNumbers.split(trimmed, (char) 0)) {
+                        IKeyword keyword = keyword(word);
+                        if (keyword == null) {
+                            return null;
+                        }
+                        found.add(keyword);
+                    }
+                    return found.isEmpty() ? null : found;
+                case NUMBERS:
+                    if (trimmed.equals("none") && name.equals("stroke-dasharray")) {
+                        return List.of();
+                    }
+                    List<Double> numbers = SvgNumbers.numbers(separator.equals(";") ? text.replace(';', ' ') : text);
+                    return numbers.isEmpty() ? null : numbers;
+                case TEXTS:
+                    String between = separator.trim();
+                    List<String> texts = SvgNumbers.split(trimmed, between.isEmpty() ? (char) 0 : between.charAt(0));
+                    return trimmed.isEmpty() ? null : texts;
+                case PATH:
+                    return Path.of(trimmed);
+                case VALUE:
+                default:
+                    return parser.apply(trimmed);
+            }
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private IKeyword keyword(String text) {
+        for (IKeyword keyword : keywords) {
+            if (keyword.keyword().equals(text)) {
+                return keyword;
+            }
+        }
+        return null;
     }
 
     /** The value as attribute text, not yet XML-escaped. */

@@ -25,8 +25,62 @@ public final class SvgTransform implements ISvgValue {
     }
 
     private static final String REF = "ref";
+    /** The functions that {@link #parse} reads, with how many arguments each may have. */
+    private static final String[] FUNCTIONS = {"matrix", "6", "translate", "12", "scale", "12", "rotate", "13", "skewX", "1",
+            "skewY", "1"};
 
     private final List<Step> steps = new ArrayList<>();
+
+    /**
+     * Reads a list of transformations: {@code matrix}, {@code translate}, {@code scale}, {@code rotate}, {@code skewX}
+     * and {@code skewY}, apart by white space or commas.
+     *
+     * @throws IllegalArgumentException if it is no such list, or empty
+     */
+    public static SvgTransform parse(String text) throws IllegalArgumentException {
+        String t = text.trim();
+        SvgTransform result = new SvgTransform();
+        int at = 0;
+        while (at < t.length()) {
+            while (at < t.length() && (SvgNumbers.isSpace(t.charAt(at)) || t.charAt(at) == ',')) {
+                at++;
+            }
+            int name = at;
+            while (at < t.length() && Character.isLetter(t.charAt(at)) && t.charAt(at) < 128) {
+                at++;
+            }
+            String function = t.substring(name, at);
+            while (at < t.length() && SvgNumbers.isSpace(t.charAt(at))) {
+                at++;
+            }
+            int close = at < t.length() && t.charAt(at) == '(' ? t.indexOf(')', at) : -1;
+            if (function.isEmpty() || close < 0 || t.substring(at + 1, close).indexOf('(') >= 0) {
+                throw new IllegalArgumentException("not a transform: " + text);
+            }
+            List<Double> arguments = SvgNumbers.numbers(t.substring(at + 1, close));
+            if (!allows(function, arguments.size())) {
+                throw new IllegalArgumentException("not a transform: " + text);
+            }
+            result.steps.add(new Step(function, arguments));
+            at = close + 1;
+            while (at < t.length() && SvgNumbers.isSpace(t.charAt(at))) {
+                at++;
+            }
+        }
+        if (result.steps.isEmpty()) {
+            throw new IllegalArgumentException("not a transform: " + text);
+        }
+        return result;
+    }
+
+    private static boolean allows(String function, int count) {
+        for (int i = 0; i < FUNCTIONS.length; i += 2) {
+            if (FUNCTIONS[i].equals(function)) {
+                return FUNCTIONS[i + 1].indexOf((char) ('0' + count)) >= 0 && count < 10;
+            }
+        }
+        return false;
+    }
 
     /** The steps themselves, to be changed at will. */
     public List<Step> steps() {

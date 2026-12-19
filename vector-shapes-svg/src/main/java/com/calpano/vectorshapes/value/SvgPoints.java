@@ -26,6 +26,20 @@ public final class SvgPoints implements ISvgValue {
         return result;
     }
 
+    /**
+     * Reads the {@code points} attribute.
+     *
+     * @throws IllegalArgumentException if it is no list of pairs of numbers
+     */
+    public static SvgPoints parse(String text) throws IllegalArgumentException {
+        List<Double> numbers = SvgNumbers.numbers(text);
+        double[] coordinates = new double[numbers.size()];
+        for (int i = 0; i < coordinates.length; i++) {
+            coordinates[i] = numbers.get(i);
+        }
+        return of(coordinates);
+    }
+
     /** Appends a point. */
     public SvgPoints add(double x, double y) {
         points.add(new SvgPoint(x, y));

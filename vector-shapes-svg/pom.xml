@@ -17,17 +17,16 @@
       <groupId>com.calpano.vectorshapes</groupId>
       <artifactId>vector-shapes-api</artifactId>
     </dependency>
-    <!-- validates rendered SVG against W3C's RelaxNG schema in tests -->
-    <dependency>
-      <groupId>org.relaxng</groupId>
-      <artifactId>jing</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <!-- reads SVG in tests; J2CL-able, and tells where in the file each event is -->
+    <!-- reads XML for SvgParser; J2CL-able, and tells where in the file each event is -->
     <dependency>
       <groupId>com.calpano.textblocks</groupId>
       <artifactId>textblocks-xml</artifactId>
       <version>0.1.0-SNAPSHOT</version>
+    </dependency>
+    <!-- validates rendered SVG against W3C's RelaxNG schema in tests -->
+    <dependency>
+      <groupId>org.relaxng</groupId>
+      <artifactId>jing</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

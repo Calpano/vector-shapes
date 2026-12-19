@@ -9,11 +9,13 @@ import com.calpano.vectorshapes.element.SvgMask;
 import com.calpano.vectorshapes.element.SvgPattern;
 import com.calpano.vectorshapes.element.SvgRadialGradient;
 import com.calpano.vectorshapes.element.SvgRoot;
+import com.calpano.vectorshapes.read.SvgParser;
 import com.calpano.vectorshapes.spec.SvgProblem;
 import com.calpano.vectorshapes.spec.SvgValidator;
 import com.calpano.vectorshapes.value.Keywords.LineJoin;
 import com.calpano.vectorshapes.value.Keywords.Units;
 import com.calpano.vectorshapes.value.SvgColor;
+import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.value.SvgOrient;
 import com.calpano.vectorshapes.write.SvgWriter;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** The examples of README.adoc. */
 class ReadmeTest {
@@ -94,5 +97,20 @@ class ReadmeTest {
         assertThat(SvgValidator.validate(svg)).isEmpty();
         shadow.clear();
         assertThat(Schema.svg11().validate(svg.toSvg())).isEmpty();
+    }
+
+    @Test
+    void reading() {
+        String text = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"5mm\">\n  <rect width=\"inherit\"/>\n</svg>";
+        byte[] file = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        SvgRoot read = SvgParser.DEFAULT.parse(file);
+        SvgLength width = read.width();
+        SvgRoot tidy = SvgParser.DEFAULT.withWhiteSpace(false).parse(text);
+
+        assertThat(width).isEqualTo(SvgLength.mm(5));
+        assertThat(read.toSvg()).isEqualTo(text + "\n");
+        assertThat(tidy.childElements().get(0).attribute("width")).isEqualTo("inherit");
+        assertThat(SvgParser.DEFAULT.withTypedValues(false).parse(text).width()).isNull();
+        assertThrows(IllegalArgumentException.class, () -> SvgParser.DEFAULT.parse("<svg><rect></svg"));
     }
 }

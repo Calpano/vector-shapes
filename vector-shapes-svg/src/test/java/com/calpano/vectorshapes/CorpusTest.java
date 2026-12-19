@@ -3,6 +3,8 @@ package com.calpano.vectorshapes;
 import com.calpano.vectorshapes.SvgReader.Fate;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -65,5 +67,11 @@ class CorpusTest extends RoundTripTest {
         assertThat(cases.stream().filter(Case::isIdenticalRoot).count()).isAtLeast(5);
         assertThat(cases.stream().filter(c -> c.literal().equals(c.drawing().rootXml())).count()).isAtLeast(38);
         assertThat(attributes(Fate.TYPED).count()).isAtLeast(7_560);
+    }
+
+    /** Files with other prefixes for the namespaces of SVG: xl: for xlink. */
+    @Override
+    List<String> namespaceCases() {
+        return List.of("0568-ssd.svg");
     }
 }

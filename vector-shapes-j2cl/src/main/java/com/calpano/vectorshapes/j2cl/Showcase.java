@@ -15,6 +15,7 @@ import com.calpano.vectorshapes.element.SvgRadialGradient;
 import com.calpano.vectorshapes.element.SvgRawXml;
 import com.calpano.vectorshapes.element.SvgRoot;
 import com.calpano.vectorshapes.element.SvgStop;
+import com.calpano.vectorshapes.read.SvgParser;
 import com.calpano.vectorshapes.spec.SvgProblem;
 import com.calpano.vectorshapes.spec.SvgValidator;
 import com.calpano.vectorshapes.value.Keywords.Align;
@@ -130,6 +131,35 @@ public final class Showcase {
         svg.addRect(10, 70, 40, 25).fill("gold").filter(shadow);
     }
 
+    /** A file with what makes reading hard: entities, CDATA, CR LF, prefixes, another namespace, values that stay text. */
+    private static final String HARD = "<?xml version=\"1.0\"?>\r\n<!DOCTYPE svg [<!ENTITY c \"#f80\">]>\r\n"
+            + "<s:svg xmlns:s=\"http://www.w3.org/2000/svg\" xmlns:xl=\"http://www.w3.org/1999/xlink\" width=\"5mm\""
+            + " viewBox=\"0,0 10 10\">\r\n<s:style><![CDATA[rect { fill: &c }]]></s:style>"
+            + "<s:rect width=\"10\" height=\"1e1\" fill=\"&c;\" stroke=\"inherit\" transform=\"rotate(45 5,5) scale(2)\"/>"
+            + "<s:use xl:href=\"#a\"/><g xmlns=\"urn:other\"><rect/></g><!-- a\r\nb --><s:text x=\"1 2\">A &amp; &#66;</s:text>"
+            + "</s:svg>";
+
+    /** What the parser reads from the drawing as written, from {@link #HARD}, and from bytes in windows-1252. */
+    private static String parsed(SvgRoot svg) {
+        StringBuilder b = new StringBuilder();
+        b.append(SvgParser.DEFAULT.parse(svg.toSvg()).toSvg()).append('\n');
+        SvgRoot hard = SvgParser.DEFAULT.parse(HARD);
+        b.append(hard.toSvg()).append('\n');
+        b.append(hard.width().toSvg(NumberFormat.DEFAULT)).append(' ').append(hard.viewBox().toSvg(NumberFormat.DEFAULT)).append('\n');
+        b.append(SvgParser.DEFAULT.withWhiteSpace(false).withTypedValues(false).parse(HARD).toSvg()).append('\n');
+        String latin = "<?xml version=\"1.0\" encoding=\"windows-1252\"?><svg><title>??</title></svg>";
+        byte[] bytes = new byte[latin.length()];
+        for (int i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) latin.charAt(i);
+        }
+        int title = latin.indexOf("??");
+        bytes[title] = (byte) 0x80;
+        bytes[title + 1] = (byte) 0xe4;
+        b.append(SvgParser.DEFAULT.parse(bytes).toSvg()).append('\n');
+        b.append(refuses(() -> SvgParser.DEFAULT.parse("<svg><rect></svg"))).append(refuses(() -> SvgParser.DEFAULT.parse("<html/>")));
+        return b.toString();
+    }
+
     /** The drawing after some changes, pretty and compact, then a list of numbers and of problems. */
     public static String render() {
         SvgRoot svg = drawing();
@@ -157,6 +187,7 @@ public final class Showcase {
             b.append("tiny: ").append(problem).append('\n');
         }
         b.append(refuses(() -> svg.strokeWidth(Double.NaN))).append(refuses(() -> svg.fill("no-color")));
+        b.append(parsed(drawing()));
         return b.toString();
     }
 

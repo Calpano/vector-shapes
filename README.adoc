@@ -43,6 +43,24 @@ List<SvgProblem> problems = SvgValidator.validate(svg);
 * Numbers are written with six decimals, and those below 0.1 with six significant digits; scale factors and angles in transformations have nine. `withDecimals` sets a fixed number.
 * `Path`, `SvgPoints` and `SvgTransform` are mutable. An element keeps the instance it is given.
 
+[[reading]]
+=== Reading SVG
+
+[source,java]
+----
+SvgRoot read = SvgParser.DEFAULT.parse(Files.readAllBytes(file));
+SvgLength width = read.width();
+SvgRoot tidy = SvgParser.DEFAULT.withWhiteSpace(false).parse(text);
+----
+
+* `parse(byte[])` finds the encoding as XML says: byte order mark, else the XML declaration, else UTF-8. `parse(String)` takes text.
+* Values are read into their types. What a type cannot say, such as `inherit`, stays text, as with `raw`. `withTypedValues(false)` leaves all values text.
+* What the model has no class for is kept as source: comments, and elements it does not know or of other namespaces, such as Inkscape's, with all they contain. So is `style`.
+* By default white space is kept, and writing gives back the layout of the file. `withWhiteSpace(false)` drops white space between elements, and the writer indents.
+* Not kept: the XML declaration, the `DOCTYPE`, and CDATA sections, whose text stays. Entities of the `DOCTYPE` are replaced.
+* It throws `IllegalArgumentException`, with line and column, if the root is no `svg` or part of the file cannot be read at all, such as a tag that does not end. Smaller mistakes, such as a prefix without a namespace, are passed over.
+* It runs in JavaScript too: the XML is read by `textblocks-xml`, see <<modules>>.
+
 [[beyond]]
 == Beyond SVG Tiny
 
@@ -120,7 +138,6 @@ To check without declaring it, call `SvgValidator.validate(svg, SvgProfile.TINY)
 .Not in the model
 * `symbol`, `style`, `textPath`, `view`
 * units in lists, such as `strokeDasharray`, and the `x` and `y` of text
-* a parser for whole drawings; the tests have one, `SvgReader`, for the JVM only
 
 [[modules]]
 == Modules
@@ -131,7 +148,8 @@ Who draws without SVG calls `path.simplified()`, which has absolute moves, lines
 vector-shapes-svg:: The model of SVG, on top of the API.
 `SvgShapes.add` makes elements of a `Shape`.
 Packages:
-`element` (the tree), `trait` (interfaces for the groups of attributes and children that elements share), `attribute` (the catalog), `value` (colors, transforms, keywords), `write` and `spec` (the validator).
+`element` (the tree), `trait` (interfaces for the groups of attributes and children that elements share), `attribute` (the catalog), `value` (colors, transforms, keywords), `read`, `write` and `spec` (the validator).
+It depends on `textblocks-xml`, which reads XML on the JVM and in JavaScript.
 vector-shapes-j2cl:: Checks the J2CL build. Built only with `-Pjs`.
 
 [source,console]
@@ -140,7 +158,7 @@ $ mvn install          # JVM build and tests
 $ mvn -Pjs verify      # also J2CL; needs node, downloads J2CL and Closure
 ----
 
-The tests read SVG with `textblocks-xml` of link:https://github.com/Calpano/text-blocks[text-blocks], which is not on Maven Central yet.
+`textblocks-xml` is part of link:https://github.com/Calpano/text-blocks[text-blocks] and not on Maven Central yet.
 Run `mvn install -pl textblocks-xml -am` there first.
 
 In a J2CL project, depend on `vector-shapes-svg`, or on `vector-shapes-api` alone.

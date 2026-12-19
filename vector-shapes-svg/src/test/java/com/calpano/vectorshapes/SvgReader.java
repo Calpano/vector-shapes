@@ -339,7 +339,7 @@ final class SvgReader {
             boolean namespace = name.equals("xmlns") || name.startsWith("xmlns:");
             return new Attribute(element.tag(), name, text, namespace ? Fate.NAMESPACE : Fate.UNKNOWN, null);
         }
-        Object value = typed ? SvgValues.read(attribute, text) : null;
+        Object value = typed ? attribute.attribute().read(text) : null;
         if (value == null) {
             element.raw(attribute.attribute(), text);
             return new Attribute(element.tag(), name, text, Fate.TEXT, attribute);

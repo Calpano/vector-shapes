@@ -5,6 +5,7 @@ import com.calpano.vectorshapes.SvgReader.Drawing;
 import com.calpano.vectorshapes.SvgReader.Fate;
 import com.calpano.vectorshapes.SvgReader.Syntax;
 import com.calpano.vectorshapes.element.SvgElement;
+import com.calpano.vectorshapes.read.SvgParser;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -25,6 +26,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 /**
@@ -133,6 +135,24 @@ abstract class RoundTripTest {
             assertWithMessage(c.name()).that(SvgReader.WRITER.write(again.svg())).isEqualTo(c.typed());
         }
     }
+
+    /**
+     * The public parser reads what the test reader does: written again, both give the same text. Except where the
+     * parser knows namespaces, which the test reader takes as prefixes.
+     */
+    @Test
+    void parserReadsAsTheTestReader() {
+        List<String> differ = new ArrayList<>();
+        for (Case c : cases) {
+            if (!SvgReader.WRITER.write(SvgParser.DEFAULT.parse(c.bytes())).equals(c.typed())) {
+                differ.add(c.name());
+            }
+        }
+        assertThat(differ).containsExactlyElementsIn(namespaceCases());
+    }
+
+    /** The files where the parser and the test reader differ, as the parser knows namespaces. */
+    abstract List<String> namespaceCases();
 
     /** With values left as text, only other ways to write the same XML differ, and the reader names each. */
     @Test
