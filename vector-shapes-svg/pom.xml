@@ -23,10 +23,11 @@
       <artifactId>jing</artifactId>
       <scope>test</scope>
     </dependency>
-    <!-- reads the SVG corpus in tests; unlike the JDK's parser it tells exactly where in the file each event is -->
+    <!-- reads SVG in tests; J2CL-able, and tells where in the file each event is -->
     <dependency>
-      <groupId>com.fasterxml.woodstox</groupId>
-      <artifactId>woodstox-core</artifactId>
+      <groupId>com.calpano.textblocks</groupId>
+      <artifactId>textblocks-xml</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
       <scope>test</scope>
     </dependency>
   </dependencies>

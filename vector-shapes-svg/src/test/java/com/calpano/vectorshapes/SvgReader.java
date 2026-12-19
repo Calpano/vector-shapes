@@ -10,15 +10,10 @@ import com.calpano.vectorshapes.spec.SvgProfile;
 import com.calpano.vectorshapes.spec.SvgSpec;
 import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.write.SvgWriter;
-import com.ctc.wstx.api.WstxInputProperties;
-import com.ctc.wstx.stax.WstxInputFactory;
-import org.codehaus.stax2.XMLInputFactory2;
-import org.codehaus.stax2.XMLStreamReader2;
+import com.calpano.textblocks.xml.XmlHandler;
+import com.calpano.textblocks.xml.XmlReader;
+import com.calpano.textblocks.xml.XmlTag;
 
-import javax.xml.stream.XMLInputFactory;
-import javax.xml.stream.XMLStreamConstants;
-import javax.xml.stream.XMLStreamException;
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -84,9 +79,10 @@ final class SvgReader {
      * @param attributes all attributes of elements that the model knows
      * @param unknown    how often each element occurs that the model does not know; their children are not counted
      * @param syntax     what the file writes in another way than the writer
+     * @param problems   what the XML reader found not as XML has it, though it knew what was meant
      */
     record Drawing(SvgRoot svg, String xml, int rootStart, int rootEnd, List<Attribute> attributes,
-                   Map<String, Integer> unknown, Set<Syntax> syntax) {
+                   Map<String, Integer> unknown, Set<Syntax> syntax, List<String> problems) {
 
         /** The root element as it is in the file. */
         String rootXml() {
@@ -102,69 +98,51 @@ final class SvgReader {
     private static final Pattern PREFIXED_ROOT = Pattern.compile("<([\\w.-]+):svg\\s[^>]*?\\sxmlns:\\1\\s*=");
     private static final Pattern TAG = Pattern.compile("<[^\\s/>]+((?:\\s+[^\\s=]+\\s*=\\s*(?:\"[^\"]*\"|'[^']*'))*+)\\s*/?>");
     private static final Pattern ATTRIBUTE = Pattern.compile("(\\s+)[^\\s=]+(\\s*=\\s*)(\"[^\"]*\"|'[^']*')");
-    private static final XMLInputFactory FACTORY = factory();
 
     private final boolean typed;
     private final List<Attribute> attributes = new ArrayList<>();
     private final Map<String, Integer> unknown = new LinkedHashMap<>();
     private final Set<Syntax> syntax = EnumSet.noneOf(Syntax.class);
+    private final List<String> problems = new ArrayList<>();
     private String xml;
-    private XMLStreamReader2 in;
 
     private SvgReader(boolean typed) {
         this.typed = typed;
     }
 
     /** Reads attribute values into their Java types, as far as these can express them. */
-    static Drawing typed(String text) throws XMLStreamException {
+    static Drawing typed(String text) {
         return new SvgReader(true).read(text);
     }
 
     /** Leaves all attribute values the text they are. */
-    static Drawing literal(String text) throws XMLStreamException {
+    static Drawing literal(String text) {
         return new SvgReader(false).read(text);
-    }
-
-    private static XMLInputFactory factory() {
-        WstxInputFactory factory = new WstxInputFactory();
-        factory.setProperty(XMLInputFactory.IS_NAMESPACE_AWARE, false);
-        factory.setProperty(XMLInputFactory.IS_COALESCING, false);
-        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
-        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
-        factory.setProperty(XMLInputFactory2.P_LAZY_PARSING, false);
-        factory.setProperty(WstxInputProperties.P_MIN_TEXT_SEGMENT, Integer.MAX_VALUE);
-        return factory;
     }
 
     /**
      * Reads a file's text.
      *
-     * @throws XMLStreamException       if it is not well-formed
-     * @throws IllegalArgumentException if its root is no svg element
+     * @throws IllegalArgumentException if it is not well-formed, or its root is no svg element
      */
-    private Drawing read(String text) throws XMLStreamException, IllegalArgumentException {
+    private Drawing read(String text) throws IllegalArgumentException {
         String lines = text.replace("\r\n", "\n").replace('\r', '\n');
         String expanded = expandEntities(lines);
         xml = removePrefix(expanded);
         found(Syntax.LINE_ENDS, !lines.equals(text));
         found(Syntax.DECLARED_ENTITIES, !expanded.equals(lines));
         found(Syntax.PREFIX, !xml.equals(expanded));
-        in = (XMLStreamReader2) FACTORY.createXMLStreamReader(new StringReader(xml));
-        while (in.next() != XMLStreamConstants.START_ELEMENT) {
-            continue;
+        Builder builder = new Builder();
+        XmlReader.read(xml, builder);
+        if (builder.error != null) {
+            throw new IllegalArgumentException(builder.error);
         }
-        if (!in.getLocalName().equals("svg")) {
-            throw new IllegalArgumentException("the root is " + in.getLocalName());
+        if (builder.root == null) {
+            throw new IllegalArgumentException("no root element");
         }
-        int start = start();
-        SvgRoot root = (SvgRoot) element();
-        int end = end();
-        while (in.hasNext()) {
-            in.next();
-        }
-        found(Syntax.PROLOG, start > 0);
-        found(Syntax.EPILOG, end < xml.length());
-        return new Drawing(root, xml, start, end, attributes, unknown, syntax);
+        found(Syntax.PROLOG, builder.rootStart > 0);
+        found(Syntax.EPILOG, builder.rootEnd < xml.length());
+        return new Drawing(builder.root, xml, builder.rootStart, builder.rootEnd, attributes, unknown, syntax, problems);
     }
 
     /** Puts the text of the entities that the file itself declares in place of them. Others are none of SVG's. */
@@ -191,43 +169,147 @@ final class SvgReader {
         return xml.replace("<" + prefix + ":", "<").replace("</" + prefix + ":", "</").replace("xmlns:" + prefix, "xmlns");
     }
 
-    private SvgElement<?> element() throws XMLStreamException {
-        String tag = in.getLocalName();
-        SvgElement<?> element = Elements.create(tag);
-        for (int i = 0; i < in.getAttributeCount(); i++) {
-            attributes.add(attribute(element, in.getAttributeLocalName(i), in.getAttributeValue(i)));
-        }
-        String startTag = slice();
-        tagSyntax(startTag);
-        while (true) {
-            switch (in.next()) {
-                case XMLStreamConstants.END_ELEMENT:
-                    found(Syntax.EXPANDED_EMPTY, element.children().isEmpty() && !startTag.endsWith("/>"));
-                    return element;
-                case XMLStreamConstants.START_ELEMENT:
-                    if (SvgSpec.tags(SvgProfile.EXTENDED).contains(in.getLocalName())) {
-                        element.add(element());
-                    } else {
-                        unknown.merge(in.getLocalName(), 1, Integer::sum);
-                        int start = start();
-                        in.skipElement();
-                        element.add(new SvgRawXml(xml.substring(start, end())));
-                    }
-                    break;
-                case XMLStreamConstants.COMMENT:
-                case XMLStreamConstants.PROCESSING_INSTRUCTION:
-                    element.add(new SvgRawXml(slice()));
-                    break;
-                default:
-                    SvgCharacters characters = element.add(new SvgCharacters(in.getText()));
-                    boolean cdata = in.getEventType() == XMLStreamConstants.CDATA;
-                    found(Syntax.CDATA, cdata);
-                    found(Syntax.TEXT_ESCAPES, !cdata && !WRITER.write(characters).equals(slice()));
+    /** Builds the model from the reader's events. What the model does not know is kept as its source. */
+    private final class Builder implements XmlHandler {
+
+        private final List<SvgElement<?>> open = new ArrayList<>();
+        /** Elements written with a start and an end tag. */
+        private final List<SvgElement<?>> expandable = new ArrayList<>();
+        private SvgRoot root;
+        private int rootStart;
+        private int rootEnd;
+        private String error;
+        /** Inside an unknown element: how deep, and where it starts. */
+        private int skipping;
+        private int skipFrom;
+        /** Text not yet added: it may continue in the next event. */
+        private final StringBuilder text = new StringBuilder();
+        private int textFrom = -1;
+        private int textTo;
+
+        @Override
+        public void startElement(XmlTag tag) {
+            if (skipping > 0) {
+                skipping++;
+                return;
             }
+            flush();
+            String name = tag.name();
+            if (open.isEmpty()) {
+                if (root != null || !name.equals("svg")) {
+                    error = "the root is " + name;
+                    return;
+                }
+                rootStart = tag.from();
+            } else if (!SvgSpec.tags(SvgProfile.EXTENDED).contains(name)) {
+                unknown.merge(name, 1, Integer::sum);
+                skipping = 1;
+                skipFrom = tag.from();
+                return;
+            }
+            SvgElement<?> element = Elements.create(name);
+            for (int i = 0; i < tag.specified(); i++) {
+                attributes.add(attribute(element, tag.attributeName(i), tag.attributeValue(i)));
+            }
+            tagSyntax(tag, xml.substring(tag.from(), tag.to()));
+            if (open.isEmpty()) {
+                root = (SvgRoot) element;
+            } else {
+                open.get(open.size() - 1).add(element);
+            }
+            open.add(element);
+            if (!tag.empty()) {
+                expandable.add(element);
+            }
+        }
+
+        @Override
+        public void endElement(int from, int to, String name) {
+            if (skipping > 0) {
+                if (--skipping == 0) {
+                    open.get(open.size() - 1).add(new SvgRawXml(xml.substring(skipFrom, to)));
+                }
+                return;
+            }
+            flush();
+            if (open.isEmpty()) {
+                return;
+            }
+            SvgElement<?> element = open.remove(open.size() - 1);
+            found(Syntax.EXPANDED_EMPTY, element.children().isEmpty() && expandable.contains(element));
+            if (open.isEmpty()) {
+                rootEnd = to;
+            }
+        }
+
+        @Override
+        public void text(int from, int to, String characters) {
+            if (skipping > 0 || open.isEmpty()) {
+                return;
+            }
+            if (textFrom < 0) {
+                textFrom = from;
+            }
+            text.append(characters);
+            textTo = to;
+        }
+
+        @Override
+        public void cdata(int from, int to, String characters) {
+            if (skipping > 0 || open.isEmpty()) {
+                return;
+            }
+            flush();
+            open.get(open.size() - 1).add(new SvgCharacters(characters));
+            found(Syntax.CDATA, true);
+        }
+
+        @Override
+        public void comment(int from, int to, String comment) {
+            markup(from, to);
+        }
+
+        @Override
+        public void instruction(int from, int to, String target, String data) {
+            markup(from, to);
+        }
+
+        private void markup(int from, int to) {
+            if (skipping > 0 || open.isEmpty()) {
+                return;
+            }
+            flush();
+            open.get(open.size() - 1).add(new SvgRawXml(xml.substring(from, to)));
+        }
+
+        @Override
+        public void raw(int from, int to, String source, String why) {
+            fail(from, why);
+        }
+
+        @Override
+        public void problem(int from, int to, String message) {
+            problems.add(message);
+        }
+
+        private void fail(int at, String why) {
+            if (error == null) {
+                error = why + " at " + at + ": " + xml.substring(at, Math.min(xml.length(), at + 40));
+            }
+        }
+
+        private void flush() {
+            if (textFrom < 0) {
+                return;
+            }
+            SvgCharacters characters = open.get(open.size() - 1).add(new SvgCharacters(text.toString()));
+            found(Syntax.TEXT_ESCAPES, !WRITER.write(characters).equals(xml.substring(textFrom, textTo)));
+            text.setLength(0);
+            textFrom = -1;
         }
     }
 
-    private void tagSyntax(String startTag) {
+    private void tagSyntax(XmlTag xmlTag, String startTag) {
         Matcher tag = TAG.matcher(startTag);
         if (!tag.matches()) {
             throw new AssertionError("no start tag: " + startTag);
@@ -237,7 +319,7 @@ final class SvgReader {
             String quoted = attribute.group(3);
             found(Syntax.SINGLE_QUOTES, quoted.startsWith("'"));
             found(Syntax.TAG_LAYOUT, !attribute.group(1).equals(" ") || !attribute.group(2).equals("="));
-            String written = WRITER.write(new SvgG().attribute("a", in.getAttributeValue(i)));
+            String written = WRITER.write(new SvgG().attribute("a", xmlTag.attributeValue(i)));
             found(Syntax.ATTRIBUTE_ESCAPES,
                     !written.equals("<g a=\"" + quoted.substring(1, quoted.length() - 1) + "\"/>"));
         }
@@ -248,19 +330,6 @@ final class SvgReader {
         if (is) {
             syntax.add(difference);
         }
-    }
-
-    /** The current event as it is in the file. */
-    private String slice() throws XMLStreamException {
-        return xml.substring(start(), end());
-    }
-
-    private int start() {
-        return (int) in.getLocationInfo().getStartingCharOffset();
-    }
-
-    private int end() throws XMLStreamException {
-        return (int) in.getLocationInfo().getEndingCharOffset();
     }
 
     private Attribute attribute(SvgElement<?> element, String name, String text) {

@@ -196,6 +196,9 @@ abstract class RoundTripTest {
         b.append("\n== Unknown Elements, by Files\n\n");
         top(b, cases.stream().flatMap(c -> c.drawing().unknown().keySet().stream()));
 
+        b.append("\n== Problems the XML Reader Found, by Files\n\n");
+        top(b, cases.stream().flatMap(c -> c.drawing().problems().stream().distinct()));
+
         b.append("\n== Byte-identical Files\n\n");
         cases.stream().filter(Case::isIdentical).forEach(c -> b.append("* ").append(c.name()).append('\n'));
         return b.toString();

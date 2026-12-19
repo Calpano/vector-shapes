@@ -33,7 +33,6 @@
     <junit.version>5.11.4</junit.version>
     <truth.version>1.4.5</truth.version>
     <jing.version>20241231</jing.version>
-    <woodstox.version>7.3.0</woodstox.version>
     <jsinterop.version>2.1.0</jsinterop.version>
     <j2cl-maven-plugin.version>0.24.4</j2cl-maven-plugin.version>
   </properties>
@@ -69,11 +68,6 @@
         <groupId>org.relaxng</groupId>
         <artifactId>jing</artifactId>
         <version>${jing.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>com.fasterxml.woodstox</groupId>
-        <artifactId>woodstox-core</artifactId>
-        <version>${woodstox.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
