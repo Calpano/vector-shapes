@@ -217,7 +217,7 @@ The others mostly differ in what the model does not keep: the XML declaration, l
 [[license]]
 == License
 
-link:LICENSE[MIT License], copyright (c) 2026 Max Voelkel.
+link:LICENSE[MIT License], copyright (c) 2026 Max Völkel.
 Its dependencies, `portable-text-xml` and `portable-text-java`, have the MIT licence too.
 
 It does not cover the test files of others, which keep their own licenses:
