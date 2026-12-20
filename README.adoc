@@ -35,7 +35,7 @@ List<SvgProblem> problems = SvgValidator.validate(svg);
 * `width()` reads, `width(5)` sets and returns the element. Attributes are named as in SVG, in camel case; `xlink:href` is `href`, `class` is `classNames`.
 * `add...` returns the new child, and also hands it to a consumer if given one.
 * Numbers such as `x()` answer with the specification's default, its _lacuna value_, if not set. All others answer null.
-* `has`, `unset`, `inherit` and `raw` take an attribute from `SvgAttributes`. `raw` sets text that the typed setter cannot say, after which the getter answers null.
+* `has`, `unset`, `inherit` and `raw` take an attribute from `SvgAttributes`. `raw` sets text that the typed setter cannot say, after which the getter answers null; for attributes whose values are text anyway, such as `id`, it answers that text.
 * `attribute(name, text)` sets any attribute by name.
 * Adding a node that has a parent moves it. `copy()` copies deeply, ids included.
 * `width()` answers in user units. For a percentage or `em` there are none, and it answers as if not set; `length(SvgAttributes.WIDTH)` gives number and unit.
@@ -59,6 +59,7 @@ SvgRoot tidy = SvgParser.DEFAULT.withWhiteSpace(false).parse(text);
 * By default white space is kept, and writing gives back the layout of the file. `withWhiteSpace(false)` drops white space between elements, and the writer indents.
 * Not kept: the XML declaration, the `DOCTYPE`, and CDATA sections, whose text stays. Entities of the `DOCTYPE` are replaced.
 * It throws `IllegalArgumentException`, with line and column, if the root is no `svg` or part of the file cannot be read at all, such as a tag that does not end. Smaller mistakes, such as a prefix without a namespace, are passed over.
+* To read values: `attribute(name)` gives the text, written back in the model's number format if the value was typed; `lengthOf(name)` a length in either mode; `styleOrAttribute(name)` a property from `style` or else the attribute, for files that write `style="stroke:red"`; `textContent()` all characters of a `text` and its `tspan`.
 * It runs in JavaScript too: the XML is read by `portable-text-xml`, see <<modules>>.
 
 [[beyond]]

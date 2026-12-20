@@ -61,7 +61,13 @@ public abstract class SvgElement<S extends SvgElement<S>> extends SvgNode implem
     @SuppressWarnings("unchecked")
     public <T> T get(SvgAttribute<T> attribute) {
         Entry<?> entry = attributes.get(attribute.name());
-        return entry == null || entry.attribute() != attribute ? null : (T) entry.value();
+        if (entry == null) {
+            return null;
+        }
+        if (entry.value() == null && entry.length() == null && attribute.isText()) {
+            return (T) entry.raw();
+        }
+        return entry.attribute() != attribute ? null : (T) entry.value();
     }
 
     @Override
@@ -120,7 +126,12 @@ public abstract class SvgElement<S extends SvgElement<S>> extends SvgNode implem
         return raw(SvgAttribute.text(name), text);
     }
 
-    /** The text of any attribute, or null if it is not set. */
+    /**
+     * The text of any attribute, or null if it is not set. A value that was read into its type is given as the model
+     * writes it, with numbers in {@link NumberFormat#DEFAULT}: {@code 10.50} gives {@code 10.5}, {@code green} gives
+     * {@code #008000}. The text of the file stays only for what the type cannot say, or if it was read with
+     * {@code SvgParser.withTypedValues(false)}.
+     */
     public String attribute(String name) {
         return attributeText(name, NumberFormat.DEFAULT);
     }
@@ -131,13 +142,119 @@ public abstract class SvgElement<S extends SvgElement<S>> extends SvgNode implem
         return entry == null ? null : entry.toSvg(format);
     }
 
-    /** The number and unit of any attribute that was set to a length, or null. */
+    /**
+     * The number and unit of any attribute whose value is one length, whether it was read into its type or kept as
+     * text: {@code 123px}, {@code 5mm}, or {@code 5} in user units. Null if it is not set or is no single length, such
+     * as {@code inherit} or a list. {@link SvgLength#userUnits} converts it.
+     */
     public SvgLength lengthOf(String name) {
         Entry<?> entry = attributes.get(name);
         if (entry == null) {
             return null;
         }
-        return entry.value() instanceof SvgLength length ? length : entry.length();
+        if (entry.length() != null) {
+            return entry.length();
+        }
+        if (entry.value() instanceof SvgLength length) {
+            return length;
+        }
+        if (entry.value() instanceof Double number) {
+            return SvgLength.user(number);
+        }
+        if (entry.raw() == null) {
+            return null;
+        }
+        try {
+            return SvgLength.parse(entry.raw());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The value of a property as this element sets it: from its {@code style} attribute if that declares it, else from
+     * the attribute of that name, else null. {@code stroke} gives {@code #181818} for
+     * {@code style="stroke:#181818;stroke-width:0.5"} and for {@code stroke="#181818"}. Within {@code style} the last
+     * declaration wins and {@code !important} is dropped. Nothing is inherited from the parents.
+     */
+    public String styleOrAttribute(String name) {
+        String style = attribute("style");
+        String declared = style == null ? null : declaration(style, name);
+        return declared != null ? declared : attribute(name);
+    }
+
+    /** The value of the last declaration of the property in a CSS declaration list, or null. */
+    private static String declaration(String style, String name) {
+        String found = null;
+        int depth = 0;
+        char quote = 0;
+        StringBuilder current = new StringBuilder();
+        for (int i = 0; i < style.length(); i++) {
+            char c = style.charAt(i);
+            if (quote != 0) {
+                current.append(c);
+                if (c == '\\' && i + 1 < style.length()) {
+                    current.append(style.charAt(++i));
+                } else if (c == quote) {
+                    quote = 0;
+                }
+            } else if (c == '/' && i + 1 < style.length() && style.charAt(i + 1) == '*') {
+                int end = style.indexOf("*/", i + 2);
+                i = end < 0 ? style.length() - 1 : end + 1;
+            } else if (c == ';' && depth == 0) {
+                String value = value(current.toString(), name);
+                if (value != null) {
+                    found = value;
+                }
+                current.setLength(0);
+            } else {
+                if (c == '"' || c == '\'') {
+                    quote = c;
+                } else if (c == '(') {
+                    depth++;
+                } else if (c == ')' && depth > 0) {
+                    depth--;
+                }
+                current.append(c);
+            }
+        }
+        String last = value(current.toString(), name);
+        return last != null ? last : found;
+    }
+
+    /** The value of one declaration, {@code name: value}, if it declares that property; else null. */
+    private static String value(String declaration, String name) {
+        int colon = declaration.indexOf(':');
+        if (colon < 0 || !declaration.substring(0, colon).trim().equalsIgnoreCase(name)) {
+            return null;
+        }
+        String value = declaration.substring(colon + 1).trim();
+        int bang = value.lastIndexOf('!');
+        if (bang >= 0 && value.substring(bang + 1).trim().equalsIgnoreCase("important")) {
+            value = value.substring(0, bang).trim();
+        }
+        return value;
+    }
+
+    /**
+     * All characters in this element and the elements in it, in order, as they are kept: {@code A & B} for
+     * {@code <text>A &amp; <tspan>B</tspan></text>}. White space is not collapsed; what is kept as source, such as
+     * comments, is left out.
+     */
+    public String textContent() {
+        StringBuilder b = new StringBuilder();
+        textContent(this, b);
+        return b.toString();
+    }
+
+    private static void textContent(SvgElement<?> element, StringBuilder b) {
+        for (SvgNode node : element.children) {
+            if (node instanceof SvgCharacters characters) {
+                b.append(characters.characters());
+            } else if (node instanceof SvgElement<?> child) {
+                textContent(child, b);
+            }
+        }
     }
 
     /** The names of all set attributes, in the order they were first set. */

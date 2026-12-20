@@ -83,6 +83,11 @@ public final class SvgAttribute<T> {
         return new SvgAttribute<>(name, Kind.PATH, null);
     }
 
+    /** If its values are text as written, so that any text set as raw is its value too. */
+    public boolean isText() {
+        return kind == Kind.TEXT;
+    }
+
     /** As it is written in SVG, with its prefix: {@code stroke-width}, {@code xlink:href}. */
     public String name() {
         return name;
