@@ -59,7 +59,7 @@ SvgRoot tidy = SvgParser.DEFAULT.withWhiteSpace(false).parse(text);
 * By default white space is kept, and writing gives back the layout of the file. `withWhiteSpace(false)` drops white space between elements, and the writer indents.
 * Not kept: the XML declaration, the `DOCTYPE`, and CDATA sections, whose text stays. Entities of the `DOCTYPE` are replaced.
 * It throws `IllegalArgumentException`, with line and column, if the root is no `svg` or part of the file cannot be read at all, such as a tag that does not end. Smaller mistakes, such as a prefix without a namespace, are passed over.
-* It runs in JavaScript too: the XML is read by `textblocks-xml`, see <<modules>>.
+* It runs in JavaScript too: the XML is read by `portable-text-xml`, see <<modules>>.
 
 [[beyond]]
 == Beyond SVG Tiny
@@ -149,7 +149,7 @@ vector-shapes-svg:: The model of SVG, on top of the API.
 `SvgShapes.add` makes elements of a `Shape`.
 Packages:
 `element` (the tree), `trait` (interfaces for the groups of attributes and children that elements share), `attribute` (the catalog), `value` (colors, transforms, keywords), `read`, `write` and `spec` (the validator).
-It depends on `textblocks-xml`, which reads XML on the JVM and in JavaScript.
+It depends on `portable-text-xml`, which reads XML on the JVM and in JavaScript.
 vector-shapes-j2cl:: Checks the J2CL build. Built only with `-Pjs`.
 
 [source,console]
@@ -158,7 +158,7 @@ $ mvn install          # JVM build and tests
 $ mvn -Pjs verify      # also J2CL; needs node, downloads J2CL and Closure
 ----
 
-`textblocks-xml` is part of link:https://github.com/Calpano/portable-text-java[portable-text-java] and not on Maven Central yet.
+`portable-text-xml` is part of link:https://github.com/Calpano/portable-text-java[portable-text-java] and not on Maven Central yet.
 Run `mvn install` there first.
 How the repositories depend on each other: link:deps.adoc[].
 
@@ -218,7 +218,7 @@ The others mostly differ in what the model does not keep: the XML declaration, l
 == License
 
 link:LICENSE[MIT License], copyright (c) 2026 Max Voelkel.
-Its dependencies, `textblocks-xml` and `portable-text-java`, have the MIT licence too.
+Its dependencies, `portable-text-xml` and `portable-text-java`, have the MIT licence too.
 
 It does not cover the test files of others, which keep their own licenses:
 

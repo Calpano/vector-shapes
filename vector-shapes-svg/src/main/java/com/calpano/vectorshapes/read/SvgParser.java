@@ -1,9 +1,9 @@
 package com.calpano.vectorshapes.read;
 
-import com.calpano.textblocks.xml.XmlBytes;
-import com.calpano.textblocks.xml.XmlHandler;
-import com.calpano.textblocks.xml.XmlReader;
-import com.calpano.textblocks.xml.XmlTag;
+import com.calpano.portabletext.xml.XmlBytes;
+import com.calpano.portabletext.xml.XmlHandler;
+import com.calpano.portabletext.xml.XmlReader;
+import com.calpano.portabletext.xml.XmlTag;
 import com.calpano.vectorshapes.attribute.SvgAttribute;
 import com.calpano.vectorshapes.attribute.SvgAttributes;
 import com.calpano.vectorshapes.element.SvgCharacters;
@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reads SVG into the model. Runs where J2CL does: XML is read by textblocks-xml, values by the attributes of
+ * Reads SVG into the model. Runs where J2CL does: XML is read by portable-text-xml, values by the attributes of
  * {@link SvgAttributes}. Immutable: each {@code with...} returns a changed copy.
  *
  * <p>What the model has no class for is kept as {@link SvgRawXml} with its source: comments, processing instructions,

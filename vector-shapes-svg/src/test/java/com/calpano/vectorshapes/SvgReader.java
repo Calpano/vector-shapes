@@ -1,5 +1,8 @@
 package com.calpano.vectorshapes;
 
+import com.calpano.portabletext.xml.XmlHandler;
+import com.calpano.portabletext.xml.XmlReader;
+import com.calpano.portabletext.xml.XmlTag;
 import com.calpano.vectorshapes.attribute.SvgAttribute;
 import com.calpano.vectorshapes.element.SvgCharacters;
 import com.calpano.vectorshapes.element.SvgElement;
@@ -10,9 +13,6 @@ import com.calpano.vectorshapes.spec.SvgProfile;
 import com.calpano.vectorshapes.spec.SvgSpec;
 import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.write.SvgWriter;
-import com.calpano.textblocks.xml.XmlHandler;
-import com.calpano.textblocks.xml.XmlReader;
-import com.calpano.textblocks.xml.XmlTag;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
