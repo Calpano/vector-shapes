@@ -1,5 +1,6 @@
 package com.calpano.vectorshapes.value;
 
+import com.calpano.vectorshapes.api.Affine;
 import com.calpano.vectorshapes.api.NumberFormat;
 
 import java.util.ArrayList;
@@ -154,6 +155,45 @@ public final class SvgTransform implements ISvgValue {
             default:
                 return true;
         }
+    }
+
+    /**
+     * All steps as one matrix, the first applied last, as SVG does. {@code ref(svg)}, which depends on the viewport, counts
+     * as no change.
+     */
+    public Affine affine() {
+        Affine affine = Affine.IDENTITY;
+        for (Step step : steps) {
+            List<Double> a = step.arguments();
+            Affine next;
+            switch (step.function()) {
+                case "matrix":
+                    next = new Affine(a.get(0), a.get(1), a.get(2), a.get(3), a.get(4), a.get(5));
+                    break;
+                case "translate":
+                    next = Affine.translate(a.get(0), a.size() > 1 ? a.get(1) : 0);
+                    break;
+                case "scale":
+                    next = Affine.scale(a.get(0), a.size() > 1 ? a.get(1) : a.get(0));
+                    break;
+                case "rotate":
+                    next = Affine.rotate(a.get(0));
+                    if (a.size() == 3) {
+                        next = Affine.translate(a.get(1), a.get(2)).times(next).times(Affine.translate(-a.get(1), -a.get(2)));
+                    }
+                    break;
+                case "skewX":
+                    next = Affine.skewX(a.get(0));
+                    break;
+                case "skewY":
+                    next = Affine.skewY(a.get(0));
+                    break;
+                default:
+                    next = Affine.IDENTITY;
+            }
+            affine = affine.times(next);
+        }
+        return affine;
     }
 
     @Override

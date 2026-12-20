@@ -15,6 +15,7 @@ import com.calpano.vectorshapes.element.SvgRadialGradient;
 import com.calpano.vectorshapes.element.SvgRawXml;
 import com.calpano.vectorshapes.element.SvgRoot;
 import com.calpano.vectorshapes.element.SvgStop;
+import com.calpano.vectorshapes.measure.SvgBounds;
 import com.calpano.vectorshapes.read.SvgParser;
 import com.calpano.vectorshapes.spec.SvgProblem;
 import com.calpano.vectorshapes.spec.SvgValidator;
@@ -188,6 +189,9 @@ public final class Showcase {
         }
         b.append(refuses(() -> svg.strokeWidth(Double.NaN))).append(refuses(() -> svg.fill("no-color")));
         b.append(parsed(drawing()));
+        b.append(SvgBounds.DEFAULT.below(drawing())).append('\n');
+        b.append(SvgBounds.DEFAULT.withStroke(true).withCurves(Path.Curves.CONTROL_POINTS)
+                .withArcs(Path.Arcs.END_POINTS).below(SvgParser.DEFAULT.parse(HARD))).append('\n');
         return b.toString();
     }
 

@@ -60,6 +60,7 @@ SvgRoot tidy = SvgParser.DEFAULT.withWhiteSpace(false).parse(text);
 * Not kept: the XML declaration, the `DOCTYPE`, and CDATA sections, whose text stays. Entities of the `DOCTYPE` are replaced.
 * It throws `IllegalArgumentException`, with line and column, if the root is no `svg` or part of the file cannot be read at all, such as a tag that does not end. Smaller mistakes, such as a prefix without a namespace, are passed over.
 * To read values: `attribute(name)` gives the text, written back in the model's number format if the value was typed; `lengthOf(name)` a length in either mode; `styleOrAttribute(name)` a property from `style` or else the attribute, for files that write `style="stroke:red"`; `textContent()` all characters of a `text` and its `tspan`.
+* `SvgBounds.DEFAULT.below(element)` gives how far an element and all in it reach, in user units, after transforms; `of(element)` the element alone. Curves and arcs are exact, or up to their control points or ends with `withCurves` and `withArcs`. Text counts only if `withText` measures it.
 * It runs in JavaScript too: the XML is read by `portable-text-xml`, see <<modules>>.
 
 [[beyond]]

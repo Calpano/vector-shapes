@@ -154,6 +154,35 @@ public final class Path {
         return new PathSimplifier().simplified(this);
     }
 
+    /** How {@link #bounds(Affine, Curves, Arcs)} counts Bézier curves. */
+    public enum Curves {
+        /** Up to the points the curve reaches: its ends and where it turns back. */
+        EXACT,
+        /** Up to all control points, which hold the curve and may reach beyond it. */
+        CONTROL_POINTS
+    }
+
+    /** How {@link #bounds(Affine, Curves, Arcs)} counts arcs. */
+    public enum Arcs {
+        /** Up to the points the arc reaches. */
+        EXACT,
+        /** Up to its ends only, as PlantUML counts them. */
+        END_POINTS
+    }
+
+    /** The box of the outline, exactly. */
+    public Bounds bounds() {
+        return bounds(Affine.IDENTITY, Curves.EXACT, Arcs.EXACT);
+    }
+
+    /**
+     * The box of the outline after the matrix: exact, as the curves are found after it, or up to the control points or
+     * the ends of arcs if asked. Empty if the path is empty or does not start with a move.
+     */
+    public Bounds bounds(Affine affine, Curves curves, Arcs arcs) {
+        return new PathBounds(affine, curves, arcs).of(this);
+    }
+
     /** As SVG writes it, like {@code M0 0 h8 v4 Z}; {@link #of} reads it. */
     public String toText(NumberFormat format) {
         StringBuilder b = new StringBuilder();
