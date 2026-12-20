@@ -162,7 +162,6 @@ $ mvn -Pjs verify      # also J2CL; needs node, downloads J2CL and Closure
 
 `portable-text-xml` is part of link:https://github.com/Calpano/portable-text-java[portable-text-java] and not on Maven Central yet.
 Run `mvn install` there first.
-How the repositories depend on each other: link:deps.adoc[].
 
 In a J2CL project, depend on `vector-shapes-svg`, or on `vector-shapes-api` alone.
 Their jars have the sources that J2CL needs.
