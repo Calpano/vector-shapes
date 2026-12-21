@@ -309,6 +309,8 @@ public final class SvgAttributes {
     public static final SvgAttribute<Double> STROKE_MITERLIMIT = SvgAttribute.number("stroke-miterlimit");
     public static final SvgAttribute<Double> STROKE_OPACITY = SvgAttribute.number("stroke-opacity");
     public static final SvgAttribute<Double> STROKE_WIDTH = SvgAttribute.length("stroke-width");
+    /** CSS declarations, see {@link CssDeclarations}. Not in SVG Tiny. */
+    public static final SvgAttribute<String> STYLE = SvgAttribute.text("style");
     public static final SvgAttribute<Double> SURFACE_SCALE = SvgAttribute.number("surfaceScale");
     public static final SvgAttribute<SyncBehavior> SYNC_BEHAVIOR = SvgAttribute.keyword("syncBehavior", SyncBehavior.values());
     public static final SvgAttribute<SyncBehaviorDefault> SYNC_BEHAVIOR_DEFAULT = SvgAttribute.keyword("syncBehaviorDefault", SyncBehaviorDefault.values());
@@ -405,7 +407,7 @@ public final class SvgAttributes {
             SEED, SHAPE_RENDERING, SLOPE, SNAPSHOT_TIME, SOLID_COLOR, SOLID_OPACITY, SPECULAR_CONSTANT, SPECULAR_EXPONENT,
             SPREAD_METHOD, STD_DEVIATION, STEMH, STEMV, STITCH_TILES, STOP_COLOR, STOP_OPACITY, STRIKETHROUGH_POSITION,
             STRIKETHROUGH_THICKNESS, STROKE, STROKE_DASHARRAY, STROKE_DASHOFFSET, STROKE_LINECAP, STROKE_LINEJOIN, STROKE_MITERLIMIT, STROKE_OPACITY,
-            STROKE_WIDTH, SURFACE_SCALE, SYNC_BEHAVIOR, SYNC_BEHAVIOR_DEFAULT, SYNC_MASTER, SYNC_TOLERANCE, SYNC_TOLERANCE_DEFAULT, SYSTEM_LANGUAGE,
+            STROKE_WIDTH, STYLE, SURFACE_SCALE, SYNC_BEHAVIOR, SYNC_BEHAVIOR_DEFAULT, SYNC_MASTER, SYNC_TOLERANCE, SYNC_TOLERANCE_DEFAULT, SYSTEM_LANGUAGE,
             TABLE_VALUES, TARGET, TARGET_X, TARGET_Y, TEXT_ALIGN, TEXT_ANCHOR, TEXT_DECORATION, TEXT_LENGTH,
             TEXT_RENDERING, TIMELINE_BEGIN, TIMING_FILL, TO, TRANSFER_TYPE, TRANSFORM, TRANSFORM_BEHAVIOR, TRANSFORM_TYPE,
             TURBULENCE_TYPE, TYPE, TYPEOF, U1, U2, UNDERLINE_POSITION, UNDERLINE_THICKNESS, UNICODE,

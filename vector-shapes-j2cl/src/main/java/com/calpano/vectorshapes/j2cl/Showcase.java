@@ -15,6 +15,7 @@ import com.calpano.vectorshapes.element.SvgRadialGradient;
 import com.calpano.vectorshapes.element.SvgRawXml;
 import com.calpano.vectorshapes.element.SvgRoot;
 import com.calpano.vectorshapes.element.SvgStop;
+import com.calpano.vectorshapes.element.SvgText;
 import com.calpano.vectorshapes.measure.SvgBounds;
 import com.calpano.vectorshapes.read.SvgParser;
 import com.calpano.vectorshapes.spec.SvgProblem;
@@ -192,6 +193,12 @@ public final class Showcase {
         b.append(SvgBounds.DEFAULT.below(drawing())).append('\n');
         b.append(SvgBounds.DEFAULT.withStroke(true).withCurves(Path.Curves.CONTROL_POINTS)
                 .withArcs(Path.Arcs.END_POINTS).below(SvgParser.DEFAULT.parse(HARD))).append('\n');
+        SvgText variable = new SvgText().style("fill: red").fontWeightNumber(650).fontStretch("75%")
+                .fontVariation("wght", 650.5).fontVariation("GRAD", -50);
+        b.append(SvgWriter.COMPACT.withNamespaces(false).write(variable)).append('\n');
+        variable.fontVariationSettings().forEach((axis, value) ->
+                b.append(axis).append('=').append(NumberFormat.DEFAULT.format(value)).append(' '));
+        b.append(NumberFormat.DEFAULT.format(variable.fontWeightNumber())).append('\n');
         return b.toString();
     }
 

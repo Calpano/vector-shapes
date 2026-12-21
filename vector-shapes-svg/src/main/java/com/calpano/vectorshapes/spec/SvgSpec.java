@@ -34,6 +34,8 @@ public final class SvgSpec {
             + " solid-opacity stop-color stop-opacity stroke stroke-dasharray stroke-dashoffset stroke-linecap"
             + " stroke-linejoin stroke-miterlimit stroke-opacity stroke-width text-align text-anchor unicode-bidi"
             + " vector-effect ";
+    /** Properties beyond SVG Tiny, and CSS in {@code style}, on all elements with {@link #PROPERTIES}. */
+    private static final String MORE_PROPERTIES = "font-stretch style ";
     private static final String SHAPE = CORE + CONDITIONAL + FOCUS + PROPERTIES + "transform ";
     private static final String ANIMATION =
             CORE + CONDITIONAL + LINK + TIMING + "accumulate additive by calcMode from keySplines keyTimes to values ";
@@ -140,8 +142,9 @@ public final class SvgSpec {
         element("hkern", CORE + "g1 g2 k u1 u2", DESCRIPTION);
 
         for (Map.Entry<String, Set<String>> entry : ATTRIBUTES.entrySet()) {
-            boolean painted = entry.getValue().contains("fill-rule") && !PAINTS.contains(entry.getKey());
-            extend(entry.getKey(), painted ? EFFECTS : "");
+            boolean styled = entry.getValue().contains("fill-rule");
+            boolean painted = styled && !PAINTS.contains(entry.getKey());
+            extend(entry.getKey(), (styled ? MORE_PROPERTIES : "") + (painted ? EFFECTS : ""));
         }
         extend("image", EFFECTS);
         extend("video", EFFECTS);
@@ -162,14 +165,14 @@ public final class SvgSpec {
     }
 
     private static void effects() {
-        added("clipPath", CORE + CONDITIONAL + EXTERNAL + PROPERTIES + EFFECTS + "transform clipPathUnits",
+        added("clipPath", CORE + CONDITIONAL + EXTERNAL + PROPERTIES + MORE_PROPERTIES + EFFECTS + "transform clipPathUnits",
                 DOCUMENTED + "animate animateColor animateMotion animateTransform discard set"
                         + " circle ellipse line path polygon polyline rect text use");
-        added("mask", CORE + CONDITIONAL + EXTERNAL + PROPERTIES + EFFECTS + MARKERS + REGION
+        added("mask", CORE + CONDITIONAL + EXTERNAL + PROPERTIES + MORE_PROPERTIES + EFFECTS + MARKERS + REGION
                 + "maskUnits maskContentUnits", GROUP + EFFECT_ELEMENTS);
-        added("pattern", CORE + CONDITIONAL + EXTERNAL + LINK + PROPERTIES + EFFECTS + MARKERS + REGION + FIT
+        added("pattern", CORE + CONDITIONAL + EXTERNAL + LINK + PROPERTIES + MORE_PROPERTIES + EFFECTS + MARKERS + REGION + FIT
                 + "patternUnits patternContentUnits patternTransform", GROUP + EFFECT_ELEMENTS);
-        added("marker", CORE + EXTERNAL + PROPERTIES + EFFECTS + MARKERS + FIT
+        added("marker", CORE + EXTERNAL + PROPERTIES + MORE_PROPERTIES + EFFECTS + MARKERS + FIT
                 + "refX refY markerWidth markerHeight markerUnits orient", GROUP + EFFECT_ELEMENTS);
 
         added("filter", CORE + EXTERNAL + REGION + "color-interpolation-filters filterUnits primitiveUnits",
@@ -224,7 +227,7 @@ public final class SvgSpec {
     }
 
     private static void extend(String tag, String attributes) {
-        Set<String> all = new LinkedHashSet<>(ATTRIBUTES.get(tag));
+        Set<String> all = new LinkedHashSet<>(EXTENDED_ATTRIBUTES.getOrDefault(tag, ATTRIBUTES.get(tag)));
         all.addAll(words(attributes));
         EXTENDED_ATTRIBUTES.put(tag, Collections.unmodifiableSet(all));
     }

@@ -75,6 +75,8 @@ Colors:: All names of CSS, `SvgColor.ORANGE` or `fill("orange")`; alpha, as `ORA
 Opaque colors are always written as `#rrggbb`, others as `rgba(...)`.
 Gradients:: Focus (`fx`, `fy`, `fr`), `gradientTransform`, `spreadMethod`, and `href` to take stops and attributes from another gradient.
 Text:: `textLength` with `lengthAdjust`, `textDecoration`, `dx` and `dy`, on `text` and `tspan`; and `x`, `y` and `rotate` on `tspan` too.
+Variable fonts:: `fontWeightNumber(650)`, `fontStretch("75%")`, and any axis with `fontVariation("GRAD", -50)`, see <<fonts>>.
+CSS:: `style("fill: red")`; `CssDeclarations` reads and changes single declarations in it.
 Units:: `width(SvgLength.percent(50))`, `fontSize(SvgLength.px(16))`, on everything that is a position, a size or a stroke width.
 Effects:: `clipPath`, `mask`, `pattern`, `marker` and `filter`, see <<effects>>.
 
@@ -131,6 +133,20 @@ The defaults differ, so set it if in doubt.
 Enlarge its region, for instance with `x(-0.5).y(-0.5).width(2).height(2)`.
 * SVG 2 removed `filterRes` and `href` from `filter`, so the model does not have them.
 
+[[fonts]]
+=== Variable Fonts
+SVG has no attribute for the axes of a variable font, so `fontVariation` and `fontVariationSettings` write the CSS property into `style`:
+
+[source,java]
+----
+text.fontWeightNumber(650).fontStretch("75%").fontVariation("GRAD", -50);
+// <text font-weight="650" font-stretch="75%" style="font-variation-settings: 'GRAD' -50">
+----
+
+* Browsers render all three. librsvg renders `font-weight` and `font-stretch`, but ignores `font-variation-settings`.
+So set weight and width with their own attributes, and only other axes with `fontVariation`.
+* The font has to be installed, or embedded with `@font-face`: an SVG shown with `<img>` loads no fonts.
+
 [[profiles]]
 === Staying in SVG Tiny
 
@@ -138,7 +154,7 @@ Enlarge its region, for instance with `x(-0.5).y(-0.5).width(2).height(2)`.
 To check without declaring it, call `SvgValidator.validate(svg, SvgProfile.TINY)`.
 
 .Not in the model
-* `symbol`, `style`, `textPath`, `view`
+* `symbol`, the `style` element, `textPath`, `view`
 * units in lists, such as `strokeDasharray`, and the `x` and `y` of text
 
 [[modules]]

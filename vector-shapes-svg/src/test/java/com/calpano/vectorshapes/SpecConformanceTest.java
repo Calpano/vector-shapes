@@ -225,8 +225,8 @@ class SpecConformanceTest {
                 }
             }
         }
-        // properties that SVG 1.1 allows on them for inheritance only, or that only their cousins use
-        missing.removeIf(m -> m.startsWith("filter ") || m.startsWith("feImage ") || m.endsWith(" color")
+        // properties that SVG 1.1 allows on them for inheritance only, or that only their cousins use; style goes with properties
+        missing.removeIf(m -> m.endsWith(" style") || m.startsWith("filter ") || m.startsWith("feImage ") || m.endsWith(" color")
                 || m.endsWith(" color-rendering") || m.matches("(clipPath|marker|mask|pattern) (overflow|font-stretch|text-decoration|flood-.*|lighting-color|color-interpolation-filters)"));
         assertThat(missing).containsExactly("feFlood in");
     }
@@ -345,11 +345,14 @@ class SpecConformanceTest {
     /**
      * Values that the schema fixes for an element, while the enum has them for all elements; and attributes from SVG 2,
      * CSS or on elements that the schema of SVG 1.1 has not, or only in {@code switch}. SVG 2 allows {@code class} and
-     * properties on all elements. The schema also wants a blank after the alignment in {@code preserveAspectRatio}.
+     * properties on all elements, {@code font-stretch} included; font weights such as 650 are from CSS Fonts 4. The schema also wants a blank after the alignment in {@code preserveAspectRatio}.
      */
     private static boolean isKnown(String rejection) {
         List<String> notInSvg11Schema = List.of("radialGradient fr(", "feDropShadow ");
-        if (rejection.matches("(textArea|video|foreignObject) (opacity|clipPath|clipRule|mask|filter)\\(.*")
+        if (rejection.matches("(textArea|video|foreignObject) (opacity|clipPath|clipRule|mask|filter|fontStretch|style)\\(.*")
+                || rejection.matches("solidColor (fontStretch|style)\\(.*")
+                || rejection.matches("\\w+ fontStretch\\(.*attribute \"font-stretch\" not allowed here")
+                || rejection.matches("\\w+ fontWeightNumber\\(650.0\\).*")
                 || rejection.matches("clipPath stop(Color|Opacity)\\(.*")
                 || rejection.matches("(feImage|marker|pattern) preserveAspectRatio\\(.*must be a string matching.*")
                 || rejection.matches("fe\\w+ classNames\\(.*")) {
@@ -397,6 +400,9 @@ class SpecConformanceTest {
         Class<?> type = method.getParameterTypes()[0];
         if (type.isEnum() && IKeyword.class.isAssignableFrom(type)) {
             return List.of(type.getEnumConstants());
+        }
+        if (type == double.class && method.getName().equals("fontWeightNumber")) {
+            return List.of(600.0, 650.0);
         }
         if (type == double.class) {
             return List.of(0.5);

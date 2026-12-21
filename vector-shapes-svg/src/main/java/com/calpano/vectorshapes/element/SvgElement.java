@@ -1,6 +1,7 @@
 package com.calpano.vectorshapes.element;
 
 import com.calpano.vectorshapes.api.NumberFormat;
+import com.calpano.vectorshapes.attribute.CssDeclarations;
 import com.calpano.vectorshapes.attribute.SvgAttribute;
 import com.calpano.vectorshapes.trait.ICoreAttributes;
 import com.calpano.vectorshapes.value.SvgLength;
@@ -111,6 +112,11 @@ public abstract class SvgElement<S extends SvgElement<S>> extends SvgNode implem
     }
 
     @Override
+    public String textOf(SvgAttribute<?> attribute) {
+        return attribute(attribute.name());
+    }
+
+    @Override
     public boolean has(SvgAttribute<?> attribute) {
         return attributes.containsKey(attribute.name());
     }
@@ -179,61 +185,8 @@ public abstract class SvgElement<S extends SvgElement<S>> extends SvgNode implem
      */
     public String styleOrAttribute(String name) {
         String style = attribute("style");
-        String declared = style == null ? null : declaration(style, name);
+        String declared = style == null ? null : CssDeclarations.value(style, name);
         return declared != null ? declared : attribute(name);
-    }
-
-    /** The value of the last declaration of the property in a CSS declaration list, or null. */
-    private static String declaration(String style, String name) {
-        String found = null;
-        int depth = 0;
-        char quote = 0;
-        StringBuilder current = new StringBuilder();
-        for (int i = 0; i < style.length(); i++) {
-            char c = style.charAt(i);
-            if (quote != 0) {
-                current.append(c);
-                if (c == '\\' && i + 1 < style.length()) {
-                    current.append(style.charAt(++i));
-                } else if (c == quote) {
-                    quote = 0;
-                }
-            } else if (c == '/' && i + 1 < style.length() && style.charAt(i + 1) == '*') {
-                int end = style.indexOf("*/", i + 2);
-                i = end < 0 ? style.length() - 1 : end + 1;
-            } else if (c == ';' && depth == 0) {
-                String value = value(current.toString(), name);
-                if (value != null) {
-                    found = value;
-                }
-                current.setLength(0);
-            } else {
-                if (c == '"' || c == '\'') {
-                    quote = c;
-                } else if (c == '(') {
-                    depth++;
-                } else if (c == ')' && depth > 0) {
-                    depth--;
-                }
-                current.append(c);
-            }
-        }
-        String last = value(current.toString(), name);
-        return last != null ? last : found;
-    }
-
-    /** The value of one declaration, {@code name: value}, if it declares that property; else null. */
-    private static String value(String declaration, String name) {
-        int colon = declaration.indexOf(':');
-        if (colon < 0 || !declaration.substring(0, colon).trim().equalsIgnoreCase(name)) {
-            return null;
-        }
-        String value = declaration.substring(colon + 1).trim();
-        int bang = value.lastIndexOf('!');
-        if (bang >= 0 && value.substring(bang + 1).trim().equalsIgnoreCase("important")) {
-            value = value.substring(0, bang).trim();
-        }
-        return value;
     }
 
     /**

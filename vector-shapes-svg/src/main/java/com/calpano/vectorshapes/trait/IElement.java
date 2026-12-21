@@ -43,6 +43,9 @@ public interface IElement<S extends IElement<S>> {
     /** Sets an attribute to literal text, for what its type cannot say. XML escaping is still done. */
     S raw(SvgAttribute<?> attribute, String text);
 
+    /** The attribute as text, typed or raw, with numbers as the model writes them; null if it is not set. */
+    String textOf(SvgAttribute<?> attribute);
+
     /** Whether the attribute is set, in any way. */
     boolean has(SvgAttribute<?> attribute);
 

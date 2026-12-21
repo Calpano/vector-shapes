@@ -10,6 +10,7 @@ import com.calpano.vectorshapes.element.SvgNode;
 import com.calpano.vectorshapes.element.SvgRoot;
 import com.calpano.vectorshapes.value.Keywords.BaseProfile;
 import com.calpano.vectorshapes.value.SvgLength;
+import com.calpano.vectorshapes.value.SvgNumbers;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -83,6 +84,10 @@ public final class SvgValidator {
             }
             if (profile == SvgProfile.TINY && COLORED.contains(name) && element.attribute(name).contains("rgba(")) {
                 problem(element, "colors with alpha are not in SVG Tiny: " + name);
+            }
+            if (profile == SvgProfile.TINY && name.equals("font-weight") && element.get(SvgAttributes.FONT_WEIGHT) == null
+                    && SvgNumbers.isNumber(element.attribute(name).trim())) {
+                problem(element, "SVG Tiny has only the font weights 100, 200 … 900: " + element.attribute(name));
             }
             if (profile == SvgProfile.TINY && hasForbiddenUnit(element, name)) {
                 problem(element, "this unit is not in SVG Tiny: " + name);

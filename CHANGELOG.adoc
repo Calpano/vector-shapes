@@ -1,0 +1,12 @@
+= Changelog
+
+All notable changes to vector-shapes.
+
+== Unreleased (0.1.0-SNAPSHOT)
+
+=== Added
+* Variable fonts: `fontWeightNumber(double)` for any weight from 1 to 1000, `fontStretch(String)` with keywords or percentages, and `fontVariation(axis, value)` and `fontVariationSettings(Map)`, which write `font-variation-settings` into `style`.
+Browsers render all three; librsvg ignores `font-variation-settings`.
+* The `style` attribute, typed, on all elements with properties, and `CssDeclarations` to read and replace single declarations in it.
+* `IElement.textOf(attribute)`: an attribute's text, typed or raw.
+* The extended profile allows `style` and `font-stretch`; SVG Tiny reports them, and font weights other than 100 to 900.

@@ -1,6 +1,9 @@
 package com.calpano.vectorshapes.trait;
 
+import com.calpano.vectorshapes.api.NumberFormat;
+import com.calpano.vectorshapes.attribute.CssDeclarations;
 import com.calpano.vectorshapes.attribute.SvgAttributes;
+import com.calpano.vectorshapes.value.FontVariations;
 import com.calpano.vectorshapes.value.IColor;
 import com.calpano.vectorshapes.value.IPaint;
 import com.calpano.vectorshapes.value.Keywords.ColorRendering;
@@ -17,9 +20,12 @@ import com.calpano.vectorshapes.value.Keywords.TextAnchor;
 import com.calpano.vectorshapes.value.Keywords.UnicodeBidi;
 import com.calpano.vectorshapes.value.Keywords.VectorEffect;
 import com.calpano.vectorshapes.value.SvgLength;
+import com.calpano.vectorshapes.value.SvgNumbers;
 import com.calpano.vectorshapes.value.SvgPaintReference;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** All properties. Except for a few, children inherit them, so a {@code g} can set them for its content. */
 public interface IProperties<S extends IElement<S>> extends IMediaProperties<S> {
@@ -302,6 +308,106 @@ public interface IProperties<S extends IElement<S>> extends IMediaProperties<S> 
     /** How bold text is. */
     default S fontWeight(FontWeight value) {
         return set(SvgAttributes.FONT_WEIGHT, value);
+    }
+
+    /**
+     * How bold text is as a number from 1 to 1000, as CSS Fonts 4 has it: 400 for {@code normal}, 700 for
+     * {@code bold}. Null if not set, or set to {@code bolder}, {@code lighter} or {@code inherit}.
+     */
+    default Double fontWeightNumber() {
+        FontWeight keyword = fontWeight();
+        String text = keyword == null ? textOf(SvgAttributes.FONT_WEIGHT) : keyword.keyword();
+        if (text == null) {
+            return null;
+        }
+        String trimmed = text.trim();
+        if (trimmed.equals("normal")) {
+            return 400.0;
+        }
+        if (trimmed.equals("bold")) {
+            return 700.0;
+        }
+        return SvgNumbers.isNumber(trimmed) ? Double.valueOf(trimmed) : null;
+    }
+
+    /**
+     * How bold text is, from 1 to 1000. Variable fonts take any number, such as 650; SVG Tiny and SVG 1.1 have only
+     * the hundreds from 100 to 900, which {@link #fontWeight()} gives as keywords.
+     *
+     * @throws IllegalArgumentException if the number is not from 1 to 1000
+     */
+    default S fontWeightNumber(double value) throws IllegalArgumentException {
+        if (!(value >= 1 && value <= 1000)) {
+            throw new IllegalArgumentException("font-weight must be from 1 to 1000: " + value);
+        }
+        for (FontWeight keyword : FontWeight.values()) {
+            if (keyword.keyword().equals(NumberFormat.DEFAULT.format(value))) {
+                return fontWeight(keyword);
+            }
+        }
+        return raw(SvgAttributes.FONT_WEIGHT, NumberFormat.DEFAULT.format(value));
+    }
+
+    /**
+     * How narrow or wide text is: a keyword such as {@code condensed}, or a percentage of the normal width such as
+     * {@code 75%}, which sets the width axis of a variable font. Null if not set. Not in SVG Tiny.
+     */
+    default String fontStretch() {
+        return get(SvgAttributes.FONT_STRETCH);
+    }
+
+    /** How narrow or wide text is: a keyword such as {@code condensed}, or a percentage such as {@code 75%}. */
+    default S fontStretch(String value) {
+        return set(SvgAttributes.FONT_STRETCH, value);
+    }
+
+    /**
+     * CSS declarations, such as {@code fill: red; stroke: blue}; they count before the attributes of the same names.
+     * {@link CssDeclarations} reads and changes them. Null if not set. Not in SVG Tiny.
+     */
+    default String style() {
+        return get(SvgAttributes.STYLE);
+    }
+
+    /** CSS declarations, such as {@code fill: red; stroke: blue}. Not in SVG Tiny. */
+    default S style(String value) {
+        return set(SvgAttributes.STYLE, value);
+    }
+
+    /**
+     * The axes of a variable font that {@code font-variation-settings} in {@link #style()} sets, by their four-letter
+     * tags, in order: {@code wght=650.0, GRAD=-50.0}. Empty for {@code normal}; null if it is not declared or cannot be
+     * read.
+     */
+    default Map<String, Double> fontVariationSettings() {
+        String style = style();
+        String value = style == null ? null : CssDeclarations.value(style, FontVariations.PROPERTY);
+        return value == null ? null : FontVariations.read(value);
+    }
+
+    /**
+     * Sets the axes of a variable font, by their four-letter tags, in {@code style}: SVG has no attribute for them.
+     * Browsers render them; librsvg does not. For weight and width, {@link #fontWeightNumber(double)} and
+     * {@link #fontStretch(String)} work in more renderers. An empty map writes {@code normal}, null removes the
+     * declaration.
+     *
+     * @throws IllegalArgumentException if a tag is not four printable ASCII characters, or a value not finite
+     */
+    default S fontVariationSettings(Map<String, Double> axes) throws IllegalArgumentException {
+        String value = axes == null ? null : FontVariations.write(axes);
+        return style(CssDeclarations.with(style(), FontVariations.PROPERTY, value));
+    }
+
+    /**
+     * Sets one axis of a variable font, keeping the others in {@link #fontVariationSettings()}.
+     *
+     * @throws IllegalArgumentException if the tag is not four printable ASCII characters, or the value not finite
+     */
+    default S fontVariation(String axis, double value) throws IllegalArgumentException {
+        Map<String, Double> settings = fontVariationSettings();
+        Map<String, Double> axes = settings == null ? new LinkedHashMap<>() : new LinkedHashMap<>(settings);
+        axes.put(axis, value);
+        return fontVariationSettings(axes);
     }
 
     /** Which point of a line of text is at its position. Null if not set. */
