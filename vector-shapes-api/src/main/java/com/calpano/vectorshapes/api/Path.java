@@ -154,6 +154,32 @@ public final class Path {
         return new PathSimplifier().simplified(this);
     }
 
+    /**
+     * A new path with every point moved by the matrix, as {@code transform} in SVG would draw it; this one is unchanged.
+     * The commands keep their kinds and stay relative or absolute. Relative ones take only the matrix's linear part,
+     * except a relative move at the start, which counts from the origin. Horizontal and vertical lines become lines if
+     * the matrix rotates or skews. Arcs get the radii and rotation of their ellipse after the matrix, and the opposite
+     * sweep if it mirrors.
+     *
+     * @throws IllegalArgumentException if a new number is one that SVG cannot express
+     */
+    public Path transformed(Affine affine) throws IllegalArgumentException {
+        return new PathTransform(affine).of(this);
+    }
+
+    /**
+     * Adds the commands of another path, such as the next glyph of a line of text, and returns this one. If the other
+     * starts with a relative move, it is added as an absolute one, as it counted from the origin there.
+     */
+    public Path append(Path other) {
+        List<PathCommand> added = new ArrayList<>(other.commands);
+        if (!added.isEmpty() && added.get(0).type() == Type.MOVE && added.get(0).relative()) {
+            added.set(0, new PathCommand(Type.MOVE, false, added.get(0).arguments()));
+        }
+        commands.addAll(added);
+        return this;
+    }
+
     /** How {@link #bounds(Affine, Curves, Arcs)} counts Bézier curves. */
     public enum Curves {
         /** Up to the points the curve reaches: its ends and where it turns back. */

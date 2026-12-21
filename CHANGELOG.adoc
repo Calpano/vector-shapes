@@ -10,3 +10,5 @@ Browsers render all three; librsvg ignores `font-variation-settings`.
 * The `style` attribute, typed, on all elements with properties, and `CssDeclarations` to read and replace single declarations in it.
 * `IElement.textOf(attribute)`: an attribute's text, typed or raw.
 * The extended profile allows `style` and `font-stretch`; SVG Tiny reports them, and font weights other than 100 to 900.
+* `Path.transformed(Affine)`: a new path moved by a matrix, keeping the kinds of commands; arcs stay exact arcs, with their sweep turned around by a mirroring matrix.
+* `Path.append(Path)`: joins paths, such as the glyphs of a line of text; a relative move at the start of the other becomes absolute.

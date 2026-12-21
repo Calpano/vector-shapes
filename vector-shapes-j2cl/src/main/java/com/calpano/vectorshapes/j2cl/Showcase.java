@@ -1,5 +1,6 @@
 package com.calpano.vectorshapes.j2cl;
 
+import com.calpano.vectorshapes.api.Affine;
 import com.calpano.vectorshapes.api.NumberFormat;
 import com.calpano.vectorshapes.api.Path;
 import com.calpano.vectorshapes.element.SvgClipPath;
@@ -199,6 +200,10 @@ public final class Showcase {
         variable.fontVariationSettings().forEach((axis, value) ->
                 b.append(axis).append('=').append(NumberFormat.DEFAULT.format(value)).append(' '));
         b.append(NumberFormat.DEFAULT.format(variable.fontWeightNumber())).append('\n');
+        Affine glyph = Affine.translate(100, 50).times(Affine.scale(0.02, -0.02)).times(Affine.skewX(-12));
+        Path run = Path.of("m0 0 h300 v-500 q20 30 40 0 a50 30 20 1 0 100 0 z").transformed(glyph)
+                .append(Path.of("m400 0 H500 c10 10 20 20 30 0 s5 5 10 0 Z").transformed(glyph));
+        b.append(run).append('\n').append(run.bounds()).append('\n');
         return b.toString();
     }
 
