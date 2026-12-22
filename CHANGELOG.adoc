@@ -12,3 +12,6 @@ Browsers render all three; librsvg ignores `font-variation-settings`.
 * The extended profile allows `style` and `font-stretch`; SVG Tiny reports them, and font weights other than 100 to 900.
 * `Path.transformed(Affine)`: a new path moved by a matrix, keeping the kinds of commands; arcs stay exact arcs, with their sweep turned around by a mirroring matrix.
 * `Path.append(Path)`: joins paths, such as the glyphs of a line of text; a relative move at the start of the other becomes absolute.
+
+=== Build
+* Releases: a tag `vX.Y.Z` publishes `vector-shapes-api`, `vector-shapes-svg` and their parent to GitHub Packages, with the release of `portable-text-xml` that `portable-text.version` names without `-SNAPSHOT`.

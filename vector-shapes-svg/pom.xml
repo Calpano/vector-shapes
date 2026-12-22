@@ -21,7 +21,7 @@
     <dependency>
       <groupId>com.calpano.portabletext</groupId>
       <artifactId>portable-text-xml</artifactId>
-      <version>0.1.0-SNAPSHOT</version>
+      <version>${portable-text.version}</version>
     </dependency>
     <!-- validates rendered SVG against W3C's RelaxNG schema in tests -->
     <dependency>
