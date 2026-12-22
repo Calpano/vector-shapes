@@ -50,17 +50,22 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          mvn -B -q versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
-          snapshot=$(mvn -B -q help:evaluate -Dexpression=portable-text.version -DforceStdout)
-          mvn -B -q versions:set-property -Dproperty=portable-text.version -DnewVersion="${snapshot%-SNAPSHOT}" \
+          mvn -B -q org.codehaus.mojo:versions-maven-plugin:2.18.0:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+          snapshot=$(mvn -B -q org.apache.maven.plugins:maven-help-plugin:3.5.1:evaluate -Dexpression=portable-text.version -DforceStdout)
+          mvn -B -q org.codehaus.mojo:versions-maven-plugin:2.18.0:set-property -Dproperty=portable-text.version -DnewVersion="${snapshot%-SNAPSHOT}" \
             -DgenerateBackupPoms=false
           echo "portable-text-xml ${snapshot%-SNAPSHOT}"
 
-      # Every test, those in JavaScript too: nothing is published before they have passed.
+      # Every test, those in JavaScript too: nothing is published before they have passed. J2CL's plugin looks for
+      # dependencies in Maven Central only, so once the JVM build has fetched portable-text-java's jars from GitHub
+      # Packages, they are marked as installed here, which any repository may then use.
       - name: Build and test
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: mvn -B -Pjs,github-packages verify
+        run: |
+          mvn -B -Pgithub-packages verify
+          find ~/.m2/repository/com/calpano/portabletext -name _remote.repositories -delete
+          mvn -B -Pjs,github-packages verify
 
       - name: Deploy to GitHub Packages
         env:
