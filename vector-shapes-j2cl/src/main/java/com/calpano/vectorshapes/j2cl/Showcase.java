@@ -3,6 +3,7 @@ package com.calpano.vectorshapes.j2cl;
 import com.calpano.vectorshapes.api.Affine;
 import com.calpano.vectorshapes.api.NumberFormat;
 import com.calpano.vectorshapes.api.Path;
+import com.calpano.vectorshapes.api.Transform;
 import com.calpano.vectorshapes.api.Triangulation;
 import com.calpano.vectorshapes.element.SvgClipPath;
 import com.calpano.vectorshapes.element.SvgFeFlood;
@@ -18,7 +19,13 @@ import com.calpano.vectorshapes.element.SvgRawXml;
 import com.calpano.vectorshapes.element.SvgRoot;
 import com.calpano.vectorshapes.element.SvgStop;
 import com.calpano.vectorshapes.element.SvgText;
+import com.calpano.vectorshapes.layers.BoxContent;
+import com.calpano.vectorshapes.layers.Emerge;
+import com.calpano.vectorshapes.layers.Layer;
+import com.calpano.vectorshapes.layers.LayeredView;
+import com.calpano.vectorshapes.layers.ViewMixer;
 import com.calpano.vectorshapes.measure.SvgBounds;
+import com.calpano.vectorshapes.mix.SvgLayers;
 import com.calpano.vectorshapes.read.SvgParser;
 import com.calpano.vectorshapes.spec.SvgProblem;
 import com.calpano.vectorshapes.spec.SvgValidator;
@@ -42,6 +49,9 @@ import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.value.SvgOrient;
 import com.calpano.vectorshapes.write.SvgWriter;
 import jsinterop.annotations.JsType;
+
+import java.util.List;
+import java.util.Map;
 
 /** One drawing that uses most of the model, and the corners where Java and JavaScript differ. */
 @JsType(namespace = "vectorshapes")
@@ -206,6 +216,7 @@ public final class Showcase {
                 .append(Path.of("m400 0 H500 c10 10 20 20 30 0 s5 5 10 0 Z").transformed(glyph));
         b.append(run).append('\n').append(run.bounds()).append('\n');
         triangulations(b);
+        layers(b);
         return b.toString();
     }
 
@@ -233,6 +244,31 @@ public final class Showcase {
             }
         }
         b.append(refuses(() -> Triangulation.of(1, 2, 3, 4, 1, 2))).append(refuses(Triangulation::of));
+    }
+
+    /** Drawings and boxes, taken apart, mixed, and put together again. */
+    private static void layers(StringBuilder b) {
+        SvgRoot a = drawing();
+        SvgRoot c = drawing();
+        ((SvgG) c.findById("house")).transform(t -> t.translate(50, 0).rotate(350)).opacity(0.5);
+        c.addG(g -> g.id("new").transform(t -> t.translate(1, 2))).addPath("M0 0h9a5 5 0 0 1 9 9z").fill("none");
+        LayeredView from = SvgLayers.of(a);
+        LayeredView to = SvgLayers.of(c, Map.of("house", 3, "sun", -1), Map.of("new", new Emerge("house", false)));
+        for (double t : new double[]{0, 0.3, 1}) {
+            LayeredView mixed = ViewMixer.mix(from, to, t);
+            b.append(mixed.paintOrder()).append(mixed.bounds("house")).append('\n').append(SvgLayers.draw(mixed).toSvg());
+        }
+        Transform turn = Transform.NONE.translate(10, 0).rotate(30, 5, 5).scale(2);
+        LayeredView boxes = LayeredView.of(List.of(new Layer("one", turn, new BoxContent(10, 20, null)),
+                new Layer("two", Transform.NONE, new BoxContent(1, 1, null))));
+        LayeredView moved = boxes.map(layer -> layer.withTransform(turn.translate(1.0 / 3, 0))).renamed("copy-");
+        for (LayeredView view : List.of(boxes.plus(moved), moved.without("copy-one"),
+                ViewMixer.mix(List.of(boxes, moved, boxes.only("two")), new double[]{0.2, 0.5, 0.3}))) {
+            for (Layer layer : view.layers()) {
+                b.append(layer.id()).append(' ').append(layer.transform()).append(' ')
+                        .append(NumberFormat.DEFAULT.format(layer.opacity())).append(' ').append(layer.bounds()).append('\n');
+            }
+        }
     }
 
     private static String refuses(Runnable action) {

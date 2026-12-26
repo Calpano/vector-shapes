@@ -10,12 +10,17 @@
   </parent>
   <artifactId>vector-shapes-svg</artifactId>
   <name>vector-shapes-svg</name>
-  <description>The SVG model and its writer, with the paths of vector-shapes-api. No other runtime dependencies.</description>
+  <description>The SVG model and its writer, with the paths of vector-shapes-api and the layers of vector-shapes-layers. No other runtime dependencies.</description>
 
   <dependencies>
     <dependency>
       <groupId>com.calpano.vectorshapes</groupId>
       <artifactId>vector-shapes-api</artifactId>
+    </dependency>
+    <!-- the package mix makes layers of drawings -->
+    <dependency>
+      <groupId>com.calpano.vectorshapes</groupId>
+      <artifactId>vector-shapes-layers</artifactId>
     </dependency>
     <!-- reads XML for SvgParser; J2CL-able, and tells where in the file each event is -->
     <dependency>

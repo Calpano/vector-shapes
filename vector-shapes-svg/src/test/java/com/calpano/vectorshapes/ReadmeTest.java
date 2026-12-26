@@ -10,6 +10,9 @@ import com.calpano.vectorshapes.element.SvgMask;
 import com.calpano.vectorshapes.element.SvgPattern;
 import com.calpano.vectorshapes.element.SvgRadialGradient;
 import com.calpano.vectorshapes.element.SvgRoot;
+import com.calpano.vectorshapes.layers.LayeredView;
+import com.calpano.vectorshapes.layers.ViewMixer;
+import com.calpano.vectorshapes.mix.SvgLayers;
 import com.calpano.vectorshapes.read.SvgParser;
 import com.calpano.vectorshapes.spec.SvgProblem;
 import com.calpano.vectorshapes.spec.SvgValidator;
@@ -98,6 +101,21 @@ class ReadmeTest {
         assertThat(SvgValidator.validate(svg)).isEmpty();
         shadow.clear();
         assertThat(Schema.svg11().validate(svg.toSvg())).isEmpty();
+    }
+
+    @Test
+    void layers() {
+        SvgRoot before = new SvgRoot(200, 100);
+        before.addG(g -> g.id("card").transform(t -> t.rotate(350))).addRect(0, 0, 40, 60).fill("black");
+        SvgRoot after = new SvgRoot(200, 100);
+        after.addG(g -> g.id("card").transform(t -> t.rotate(20))).addRect(0, 0, 80, 60).fill("white");
+
+        LayeredView mixed = ViewMixer.mix(SvgLayers.of(before), SvgLayers.of(after), 0.5);
+        String svg = SvgLayers.draw(mixed).toSvg();
+
+        assertThat(svg).contains("rotate(365)");
+        assertThat(svg).contains("width=\"60\"");
+        assertThat(svg).contains("fill=\"#808080\"");
     }
 
     @Test

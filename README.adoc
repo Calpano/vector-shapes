@@ -185,6 +185,33 @@ Those of `naturalNeighbors` have a kink only at the points themselves and at the
 * Beside a point of the border, `project` may answer with two points, one of which counts almost nothing. In a triangle, `project` answers with three points even at a corner. Do not rely on `count() == 1` to find out if a position is at a point.
 * The neighbors of a triangle, the hull and Voronoi cells are not available.
 
+[[layers]]
+=== Layers
+
+`vector-shapes-layers` has pictures made of layers that can be mixed, for instance to animate from one to the other, or to blend several while something is dragged.
+The same id is the same thing in every picture, wherever it is in there:
+
+[source,java]
+----
+SvgRoot before = new SvgRoot(200, 100);
+before.addG(g -> g.id("card").transform(t -> t.rotate(350))).addRect(0, 0, 40, 60).fill("black");
+SvgRoot after = new SvgRoot(200, 100);
+after.addG(g -> g.id("card").transform(t -> t.rotate(20))).addRect(0, 0, 80, 60).fill("white");
+
+LayeredView mixed = ViewMixer.mix(SvgLayers.of(before), SvgLayers.of(after), 0.5);
+String svg = SvgLayers.draw(mixed).toSvg(); // turned by 5 degrees, 60 wide, and gray
+----
+
+* `SvgLayers.of` takes a drawing apart, and uses it up: each element with an id becomes a `Layer`, and all else is one more, painted first.
+Transform and opacity of the elements around are included, but other inherited attributes, such as `fill`, are lost.
+* Rotations stay rotations, and go the short way. Transforms with different steps are mixed as matrices.
+* What cannot be mixed, such as text, comes from the first picture, the _base_. With `ViewMixer.mix(views, weights)`, that is the one with the greatest weight.
+* A layer that is only in one picture is faded, or grows out of another layer with `Emerge`.
+* `LayeredView` is immutable, and so are its layers. Do not change the element of an `SvgContent`: other pictures may share it.
+* Programs that paint without SVG need `vector-shapes-layers` only. They use `BoxContent`, a size and anything that says what to paint there, or implement `ILayerContent`.
+A layer that is the same instance in both pictures stays that instance, so only what moves costs time.
+* Layers are painted by their z-indexes alone, those inside of others after the outer ones. So if two layers with the same z-index overlap, what is inside of the first is painted over the second.
+
 [[profiles]]
 === Staying in SVG Tiny
 
@@ -199,13 +226,15 @@ To check without declaring it, call `SvgValidator.validate(svg, SvgProfile.TINY)
 == Modules
 
 vector-shapes-api:: What there is to draw, without SVG: `Path`, with all commands of SVG's path data, and `Shape`, a small picture of filled paths, such as an icon.
-Also `Triangulation`, see <<triangulation>>.
+Also `Transform`, a list of steps such as rotations, `Point`, and `Triangulation`, see <<triangulation>>.
 It has no dependencies.
 Who draws without SVG calls `path.simplified()`, which has absolute moves, lines, curves and closes only.
-vector-shapes-svg:: The model of SVG, on top of the API.
+vector-shapes-layers:: Pictures made of layers that can be mixed, without SVG, see <<layers>>.
+It depends on the API only.
+vector-shapes-svg:: The model of SVG, on top of the other two.
 `SvgShapes.add` makes elements of a `Shape`.
 Packages:
-`element` (the tree), `trait` (interfaces for the groups of attributes and children that elements share), `attribute` (the catalog), `value` (colors, transforms, keywords), `read`, `write` and `spec` (the validator).
+`element` (the tree), `trait` (interfaces for the groups of attributes and children that elements share), `attribute` (the catalog), `value` (colors, transforms, keywords), `read`, `write`, `measure` (bounds), `mix` (layers) and `spec` (the validator).
 It depends on `portable-text-xml`, which reads XML on the JVM and in JavaScript.
 vector-shapes-j2cl:: Checks the J2CL build. Built only with `-Pjs`.
 
@@ -246,7 +275,7 @@ To use them, add both repositories, as `portable-text-xml` comes from the other:
 
 GitHub Packages wants a login even for public packages: a `<server>` for each repository id in `~/.m2/settings.xml`, with a GitHub token that may `read:packages` as password.
 
-In a J2CL project, depend on `vector-shapes-svg`, or on `vector-shapes-api` alone.
+In a J2CL project, depend on `vector-shapes-svg`, or on `vector-shapes-layers` or `vector-shapes-api` alone.
 Their jars have the sources that J2CL needs.
 
 [[tests]]

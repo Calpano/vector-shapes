@@ -32,6 +32,7 @@
 
   <modules>
     <module>vector-shapes-api</module>
+    <module>vector-shapes-layers</module>
     <module>vector-shapes-svg</module>
   </modules>
 
@@ -64,7 +65,7 @@
         </repository>
       </repositories>
     </profile>
-    <!-- Transpiles both modules with J2CL and compares its output with the JVM's. Downloads J2CL and Closure, needs node. -->
+    <!-- Transpiles all modules with J2CL and compares its output with the JVM's. Downloads J2CL and Closure, needs node. -->
     <profile>
       <id>js</id>
       <modules>
@@ -78,6 +79,11 @@
       <dependency>
         <groupId>com.calpano.vectorshapes</groupId>
         <artifactId>vector-shapes-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.calpano.vectorshapes</groupId>
+        <artifactId>vector-shapes-layers</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

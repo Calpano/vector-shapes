@@ -1,6 +1,6 @@
 name: vector-shapes release
 
-# Publishes vector-shapes-api, vector-shapes-svg and their parent to GitHub Packages and makes a GitHub release, on a
+# Publishes vector-shapes-api, vector-shapes-layers, vector-shapes-svg and their parent to GitHub Packages and makes a GitHub release, on a
 # tag such as v0.1.0. The tag's version replaces the -SNAPSHOT version of the poms for this build only; nothing is
 # committed. portable-text-xml becomes the release of portable-text-java without -SNAPSHOT, which must already be in
 # GitHub Packages. vector-shapes-j2cl only checks the J2CL build and is not published.
@@ -78,4 +78,4 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           gh release create "$GITHUB_REF_NAME" --title "vector-shapes $VERSION" \
-            --notes "The modules are in GitHub Packages as com.calpano.vectorshapes:vector-shapes-api and vector-shapes-svg:$VERSION; see the README for how to use them. They need Java 21 or later. See CHANGELOG.adoc for what is new."
+            --notes "The modules are in GitHub Packages as com.calpano.vectorshapes:vector-shapes-api, vector-shapes-layers and vector-shapes-svg:$VERSION; see the README for how to use them. They need Java 21 or later. See CHANGELOG.adoc for what is new."

@@ -12,6 +12,12 @@ The result does not depend on the order of the points.
 * `Triangulation.naturalNeighbors(x, y)`: the same with all points around the position, by the weights of Sibson, which is smoother.
 * Both also take the result for a position nearby, which makes them faster with many points.
 * `CoincidentPointsException`, with the indices of two points that are too close to each other for a triangulation.
+* New module `vector-shapes-layers`, for pictures made of layers, without SVG: `Layer`, `LayeredView`, and `ViewMixer`, which mixes two pictures or several by weights.
+What a layer shows is an `ILayerContent`; `BoxContent` is one for programs that paint themselves.
+* `SvgLayers`, in `vector-shapes-svg`: takes a drawing apart into layers with `SvgContent`, and puts them together again.
+* `Transform`, in `vector-shapes-api`: an immutable list of steps, which can be mixed step by step. `SvgTransform.toTransform()` and `SvgTransform.of(Transform)` convert.
+* `Point`, in `vector-shapes-api`.
+* `SvgBounds.below(element, affine)`: the box after another matrix.
 
 == 0.1.0 (2026-12-22)
 

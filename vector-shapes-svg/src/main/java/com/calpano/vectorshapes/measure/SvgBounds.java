@@ -81,7 +81,12 @@ public final class SvgBounds {
 
     /** The box of the element and all below it, after their transforms; in the element's parent's user units. */
     public Bounds below(SvgElement<?> element) {
-        return below(element, Affine.IDENTITY, new ArrayList<>());
+        return below(element, Affine.IDENTITY);
+    }
+
+    /** As {@link #below(SvgElement)}, after another matrix, which is applied after the element's own transform. */
+    public Bounds below(SvgElement<?> element, Affine outer) {
+        return below(element, outer, new ArrayList<>());
     }
 
     private Bounds below(SvgElement<?> element, Affine outer, List<SvgElement<?>> using) {

@@ -2,6 +2,7 @@ package com.calpano.vectorshapes.value;
 
 import com.calpano.vectorshapes.api.Affine;
 import com.calpano.vectorshapes.api.NumberFormat;
+import com.calpano.vectorshapes.api.Transform;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -162,38 +163,29 @@ public final class SvgTransform implements ISvgValue {
      * as no change.
      */
     public Affine affine() {
-        Affine affine = Affine.IDENTITY;
+        return toTransform().affine();
+    }
+
+    /** The same steps, but {@code ref(svg)} is left out, which only SVG has. */
+    public Transform toTransform() {
+        List<Transform.Step> result = new ArrayList<>();
         for (Step step : steps) {
-            List<Double> a = step.arguments();
-            Affine next;
-            switch (step.function()) {
-                case "matrix":
-                    next = new Affine(a.get(0), a.get(1), a.get(2), a.get(3), a.get(4), a.get(5));
-                    break;
-                case "translate":
-                    next = Affine.translate(a.get(0), a.size() > 1 ? a.get(1) : 0);
-                    break;
-                case "scale":
-                    next = Affine.scale(a.get(0), a.size() > 1 ? a.get(1) : a.get(0));
-                    break;
-                case "rotate":
-                    next = Affine.rotate(a.get(0));
-                    if (a.size() == 3) {
-                        next = Affine.translate(a.get(1), a.get(2)).times(next).times(Affine.translate(-a.get(1), -a.get(2)));
-                    }
-                    break;
-                case "skewX":
-                    next = Affine.skewX(a.get(0));
-                    break;
-                case "skewY":
-                    next = Affine.skewY(a.get(0));
-                    break;
-                default:
-                    next = Affine.IDENTITY;
+            for (Transform.Type type : Transform.Type.values()) {
+                if (type.function().equals(step.function())) {
+                    result.add(new Transform.Step(type, step.arguments()));
+                }
             }
-            affine = affine.times(next);
         }
-        return affine;
+        return new Transform(result);
+    }
+
+    /** The same steps, as a new list. */
+    public static SvgTransform of(Transform transform) {
+        SvgTransform result = new SvgTransform();
+        for (Transform.Step step : transform.steps()) {
+            result.steps.add(new Step(step.type().function(), step.arguments()));
+        }
+        return result;
     }
 
     @Override
