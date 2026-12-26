@@ -191,6 +191,64 @@ class TriangulationTest {
         }
     }
 
+    @Test
+    void manyPoints() {
+        Random random = new Random(4);
+        double[] scattered = random.doubles(4000).toArray();
+        double[] grid = new double[4000];
+        double[] circle = new double[4000];
+        for (int i = 0; i < 2000; i++) {
+            grid[2 * i] = i % 50 + 1e-9 * random.nextDouble();
+            grid[2 * i + 1] = i / 50 + 1e-9 * random.nextDouble();
+            circle[2 * i] = Math.cos(i * Math.PI / 1000);
+            circle[2 * i + 1] = Math.sin(i * Math.PI / 1000);
+        }
+        for (double[] points : new double[][]{scattered, grid, circle}) {
+            Triangulation t = Triangulation.of(points);
+            checkMesh(t, points, points == grid ? 49 : 2, "many points");
+            checkHints(t, points, random, 2000);
+        }
+        scattered[3998] = scattered[2000];
+        scattered[3999] = scattered[2001] + 1e-8;
+        assertThat(assertThrows(CoincidentPointsException.class, () -> Triangulation.of(scattered)).first()).isEqualTo(1000);
+    }
+
+    @Test
+    void hintsChangeNothing() {
+        Random random = new Random(5);
+        double[] noises = {0, 1e-12, 1e-8, 1e-6, 1e-5, 1e-3, 0.3};
+        for (int run = 0; run < 3000; run++) {
+            int columns = 1 + random.nextInt(7);
+            double noise = noises[random.nextInt(noises.length)];
+            double[] points = new double[2 * columns * (1 + random.nextInt(7))];
+            for (int i = 0; i < points.length / 2; i++) {
+                points[2 * i] = i % columns + noise * random.nextDouble();
+                points[2 * i + 1] = i / columns + noise * random.nextDouble();
+            }
+            checkHints(Triangulation.of(points), points, random, 40);
+        }
+    }
+
+    /** Positions anywhere and at sides, with the result before as a hint, against a search in all triangles. */
+    private static void checkHints(Triangulation t, double[] points, Random random, int positions) {
+        Triangulation.Projection near = null;
+        for (int i = 0; i < positions; i++) {
+            int a = random.nextInt(points.length / 2);
+            int b = random.nextInt(points.length / 2);
+            double part = i % 5 == 0 ? 0.5 : 3 * random.nextDouble() - 1;
+            double off = i % 2 == 0 ? 0 : Math.pow(10, -9 * random.nextDouble());
+            double x = points[2 * a] + part * (points[2 * b] - points[2 * a]) + off;
+            double y = points[2 * a + 1] + part * (points[2 * b + 1] - points[2 * a + 1]) - off;
+            String at = x + " " + y;
+            assertWithMessage(at).that(t.triangleAt(x, y)).isEqualTo(t.search(x, y));
+            Triangulation.Projection p = t.project(x, y, near);
+            assertWithMessage(at).that(p.count() == 3).isEqualTo(t.search(x, y) != -1);
+            assertWithMessage(at).that(p.toString()).isEqualTo(t.project(x, y).toString());
+            near = t.naturalNeighbors(x, y, i % 3 == 0 ? near : p);
+            assertWithMessage(at).that(near.toString()).isEqualTo(t.naturalNeighbors(x, y).toString());
+        }
+    }
+
     /** The triangles of the points, given in that order, but named by their index in the array. */
     private static Set<String> triangles(double[] points, List<Integer> order) {
         double[] ordered = new double[points.length];

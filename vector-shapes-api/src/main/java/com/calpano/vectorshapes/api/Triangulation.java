@@ -12,7 +12,8 @@ package com.calpano.vectorshapes.api;
  * With four or more points on a circle, several triangulations are equally good. The choice does not depend on the order
  * of the points.
  * <p>
- * Made for some dozens of points: queries look at all triangles.
+ * With many points, queries are faster if they get the result for a position nearby, see
+ * {@link #project(double, double, Projection)}.
  */
 public final class Triangulation {
 
@@ -93,13 +94,76 @@ public final class Triangulation {
 
     /** The triangle that holds the position, or -1 if none does. On a common side, it is one of the two. */
     public int triangleAt(double x, double y) {
+        int triangle = walk(x, y, startOf(null));
+        if (triangle >= 0) {
+            return triangle;
+        }
+        return isClearlyOutside(x, y, onBorder(x, y, -1)) ? -1 : search(x, y);
+    }
+
+    private int startOf(Projection near) {
+        // of another triangulation, it is no help, but does no harm
+        return near != null && near.triangle >= 0 && near.triangle < triangleCount() ? near.triangle : triangleCount() / 2;
+    }
+
+    /**
+     * Goes from triangle to triangle, each time over the side that the position is farthest behind.
+     *
+     * @return the triangle if the position is clearly in it, so that {@link #search} finds the same; else {@code -1 - t},
+     * with t as the triangle where it gave up: at a side, at the border, or after too many steps, as rounding errors might
+     * lead it in circles
+     */
+    private int walk(double x, double y, int start) {
+        int triangle = start;
+        for (int steps = triangleCount(); steps > 0; steps--) {
+            int t = 3 * triangle;
+            double w0 = weight(t, 0, x, y);
+            double w1 = weight(t, 1, x, y);
+            double w2 = 1 - w0 - w1;
+            double least = Math.min(Math.min(w0, w1), w2);
+            if (least > WEIGHT_ERROR) {
+                return triangle;
+            }
+            if (!(least < -WEIGHT_ERROR)) {
+                break;
+            }
+            // the side opposite to the corner with the least weight
+            int side = t + (least == w0 ? 1 : least == w1 ? 2 : 0);
+            if (halfedges[side] == -1) {
+                break;
+            }
+            triangle = halfedges[side] / 3;
+        }
+        return -1 - triangle;
+    }
+
+    /** If no triangle can hold the position: it is outside of the border, and farther away than small dents reach. */
+    private boolean isClearlyOutside(double x, double y, Projection border) {
+        if (!(border.distance > TOLERANCE * extent)) {
+            return false;
+        }
+        boolean inside = false;
+        for (int i = 0; i < hull.length; i++) {
+            int a = 2 * hull[i];
+            int b = 2 * hull[(i + 1) % hull.length];
+            // a ray to the right crosses the border an odd number of times from inside
+            if (points[a + 1] > y != points[b + 1] > y && x < points[a]
+                    + (y - points[a + 1]) / (points[b + 1] - points[a + 1]) * (points[b] - points[a])) {
+                inside = !inside;
+            }
+        }
+        return !inside;
+    }
+
+    /** Looks at all triangles, and takes the one that the position is most clearly in. */
+    int search(double x, double y) {
         int best = -1;
         double bestWeight = -WEIGHT_ERROR;
         for (int t = 0; t < triangles.length; t += 3) {
             double w0 = weight(t, 0, x, y);
             double w1 = weight(t, 1, x, y);
             double least = Math.min(Math.min(w0, w1), 1 - w0 - w1);
-            // the best of all, not the first without a negative weight: rounding may leave none on a common side
+            // not the first without a negative weight: rounding may leave none on a common side
             if (least >= bestWeight) {
                 best = t / 3;
                 bestWeight = least;
@@ -125,19 +189,33 @@ public final class Triangulation {
      * @throws IllegalArgumentException if a number is not finite
      */
     public Projection project(double x, double y) throws IllegalArgumentException {
+        return project(x, y, null);
+    }
+
+    /**
+     * The same as {@link #project(double, double)}, but faster with many points, if near another position.
+     *
+     * @param near a result for a position nearby, such as the one before in a movement; or null
+     * @throws IllegalArgumentException if a number is not finite
+     */
+    public Projection project(double x, double y, Projection near) throws IllegalArgumentException {
         finite(x);
         finite(y);
-        int triangle = triangleAt(x, y);
-        if (triangle >= 0) {
-            int t = 3 * triangle;
-            double w0 = Math.max(0, weight(t, 0, x, y));
-            double w1 = Math.max(0, weight(t, 1, x, y));
-            double w2 = Math.max(0, 1 - w0 - w1);
-            double sum = w0 + w1 + w2;
-            return new Projection(x, y, 0, new int[]{triangles[t], triangles[t + 1], triangles[t + 2]},
-                    new double[]{w0 / sum, w1 / sum, w2 / sum});
+        int triangle = walk(x, y, startOf(near));
+        if (triangle < 0) {
+            Projection border = onBorder(x, y, -1 - triangle);
+            triangle = isClearlyOutside(x, y, border) ? -1 : search(x, y);
+            if (triangle < 0) {
+                return border;
+            }
         }
-        return onBorder(x, y);
+        int t = 3 * triangle;
+        double w0 = Math.max(0, weight(t, 0, x, y));
+        double w1 = Math.max(0, weight(t, 1, x, y));
+        double w2 = Math.max(0, 1 - w0 - w1);
+        double sum = w0 + w1 + w2;
+        return new Projection(x, y, 0, new int[]{triangles[t], triangles[t + 1], triangles[t + 2]},
+                new double[]{w0 / sum, w1 / sum, w2 / sum}, triangle);
     }
 
     /**
@@ -151,10 +229,23 @@ public final class Triangulation {
      * @throws IllegalArgumentException if a number is not finite
      */
     public Projection naturalNeighbors(double x, double y) throws IllegalArgumentException {
+        return naturalNeighbors(x, y, null);
+    }
+
+    /**
+     * The same as {@link #naturalNeighbors(double, double)}, but faster with many points, if near another position.
+     *
+     * @param near a result for a position nearby, such as the one before in a movement; or null
+     * @throws IllegalArgumentException if a number is not finite
+     */
+    public Projection naturalNeighbors(double x, double y, Projection near) throws IllegalArgumentException {
         finite(x);
         finite(y);
-        int triangle = triangleAt(x, y);
-        Projection border = onBorder(x, y);
+        int triangle = walk(x, y, startOf(near));
+        Projection border = onBorder(x, y, triangle < 0 ? -1 - triangle : triangle);
+        if (triangle < 0) {
+            triangle = isClearlyOutside(x, y, border) ? -1 : search(x, y);
+        }
         if (triangle < 0 || border.distance <= AT * extent) {
             return border;
         }
@@ -162,27 +253,15 @@ public final class Triangulation {
             int p = triangles[3 * triangle + corner];
             double distance = Math.sqrt(square(points[2 * p] - x) + square(points[2 * p + 1] - y));
             if (distance <= AT * extent) {
-                return new Projection(points[2 * p], points[2 * p + 1], distance, new int[]{p}, new double[]{1});
+                return new Projection(points[2 * p], points[2 * p + 1], distance, new int[]{p}, new double[]{1}, triangle);
             }
         }
-        double[] all = NaturalNeighbors.weights(this, triangle, x, y);
-        int count = 0;
-        for (double weight : all) {
-            count += weight > 0 ? 1 : 0;
-        }
-        int[] neighbors = new int[count];
-        double[] weights = new double[count];
-        int next = 0;
-        for (int i = 0; i < all.length; i++) {
-            if (all[i] > 0) {
-                neighbors[next] = i;
-                weights[next++] = all[i];
-            }
-        }
-        return new Projection(x, y, 0, neighbors, weights);
+        NaturalNeighbors neighbors = new NaturalNeighbors(this, triangle, x, y);
+        return new Projection(x, y, 0, neighbors.points(), neighbors.weights(), triangle);
     }
 
-    private Projection onBorder(double x, double y) {
+    /** The nearest position on the border; the triangle is only noted in it. */
+    private Projection onBorder(double x, double y, int triangle) {
         int bestA = hull[0];
         int bestB = hull[0];
         double bestT = 0;
@@ -213,9 +292,11 @@ public final class Triangulation {
         }
         double distance = Math.sqrt(best);
         if (bestT == 0 || bestT == 1) {
-            return new Projection(bestX, bestY, distance, new int[]{bestT == 0 ? bestA : bestB}, new double[]{1});
+            return new Projection(bestX, bestY, distance, new int[]{bestT == 0 ? bestA : bestB}, new double[]{1},
+                    triangle);
         }
-        return new Projection(bestX, bestY, distance, new int[]{bestA, bestB}, new double[]{1 - bestT, bestT});
+        return new Projection(bestX, bestY, distance, new int[]{bestA, bestB}, new double[]{1 - bestT, bestT},
+                triangle);
     }
 
     private static double square(double d) {
@@ -240,13 +321,16 @@ public final class Triangulation {
         private final double distance;
         private final int[] points;
         private final double[] weights;
+        /** Where to start looking for a position nearby; -1 if there is none. */
+        private final int triangle;
 
-        private Projection(double x, double y, double distance, int[] points, double[] weights) {
+        private Projection(double x, double y, double distance, int[] points, double[] weights, int triangle) {
             this.x = x;
             this.y = y;
             this.distance = distance;
             this.points = points;
             this.weights = weights;
+            this.triangle = triangle;
         }
 
         public double x() {
@@ -267,7 +351,7 @@ public final class Triangulation {
             return points.length;
         }
 
-        /** The index of a point, for i from 0 to below {@link #count}. */
+        /** The index of a point, for i from 0 to below {@link #count}. Three or more are in order around the position. */
         public int point(int i) {
             checkIndex(i, points.length);
             return points[i];

@@ -1,5 +1,7 @@
 package com.calpano.vectorshapes.api;
 
+import java.util.Arrays;
+
 /**
  * One query for natural neighbors: the weights of Sibson, "A brief description of natural neighbour interpolation", 1981.
  * <p>
@@ -11,74 +13,116 @@ package com.calpano.vectorshapes.api;
  * old triangles there, and those of its two new triangles, which have the position as third corner. For a position inside
  * the border all these triangles have an area, so that no cell without an end takes part.
  * <p>
+ * This goes around the position, and into each triangle of the cavity from the one before. All its points are at its
+ * border, and are met one after the other.
+ * <p>
  * Coordinates are relative to the position, and in units of the extent of all points.
  */
 final class NaturalNeighbors {
 
-    private final double[] x;
-    private final double[] y;
-    private final int[] triangles;
-    private final int[] halfedges;
-    private final boolean[] inCavity;
-    /** Twice the area that each point loses. */
-    private final double[] lost;
-    /** For the points at the cavity, the center of the new triangle at the side that ends there, and that starts there. */
-    private final double[] endX;
-    private final double[] endY;
-    private final double[] startX;
-    private final double[] startY;
+    private final Triangulation triangulation;
+    private final double qx;
+    private final double qy;
+    /** The points met so far. */
+    private int[] points = new int[12];
+    /** Twice the area that each of them loses. */
+    private double[] lost = new double[12];
+    private int count;
+    /** The center of the new triangle at the last side of the cavity, and at the first. */
+    private double lastX;
+    private double lastY;
+    private double firstX;
+    private double firstY;
 
-    /** The weights of all points, most of them 0, for a position in the triangle, but not at its corners or the border. */
-    static double[] weights(Triangulation triangulation, int triangle, double x, double y) {
-        return new NaturalNeighbors(triangulation, x, y).weights(triangle);
+    /** For a position in the triangle, but not at its corners or the border. */
+    NaturalNeighbors(Triangulation triangulation, int triangle, double qx, double qy) {
+        this.triangulation = triangulation;
+        this.qx = qx;
+        this.qy = qy;
+        int t = 3 * triangle;
+        double centerX = centerX(t);
+        double centerY = centerY(t);
+        meet(triangulation.triangles[t]);
+        side(t, centerX, centerY);
+        side(t + 1, centerX, centerY);
+        side(t + 2, centerX, centerY);
+        // the first point was met again at the end
+        count--;
+        lost[0] += lost[count] + cross(lastX, lastY, firstX, firstY);
+        toWeights();
     }
 
-    private NaturalNeighbors(Triangulation triangulation, double qx, double qy) {
-        int count = triangulation.points.length / 2;
-        x = new double[count];
-        y = new double[count];
+    /** The natural neighbors, in order around the position. */
+    int[] points() {
+        return Arrays.copyOf(points, count);
+    }
+
+    double[] weights() {
+        return Arrays.copyOf(lost, count);
+    }
+
+    private void toWeights() {
+        double sum = 0;
+        int kept = 0;
         for (int i = 0; i < count; i++) {
-            x[i] = (triangulation.points[2 * i] - qx) / triangulation.extent;
-            y[i] = (triangulation.points[2 * i + 1] - qy) / triangulation.extent;
-        }
-        triangles = triangulation.triangles;
-        halfedges = triangulation.halfedges;
-        inCavity = new boolean[triangles.length / 3];
-        lost = new double[count];
-        endX = new double[count];
-        endY = new double[count];
-        startX = new double[count];
-        startY = new double[count];
-    }
-
-    private double[] weights(int triangle) {
-        grow(triangle);
-        for (int t = 0; t < inCavity.length; t++) {
-            if (inCavity[t]) {
-                collect(3 * t);
+            if (lost[i] > 0) {
+                points[kept] = points[i];
+                lost[kept++] = lost[i];
+                sum += lost[i];
             }
         }
-        double sum = 0;
-        for (int i = 0; i < lost.length; i++) {
-            // the last side of each area, between the centers of the two new triangles
-            lost[i] = Math.max(0, lost[i] + cross(endX[i], endY[i], startX[i], startY[i]));
-            sum += lost[i];
-        }
-        for (int i = 0; i < lost.length; i++) {
+        count = kept;
+        for (int i = 0; i < count; i++) {
             lost[i] /= sum;
         }
-        return lost;
     }
 
-    /** Finds the cavity, from neighbor to neighbor. */
-    private void grow(int triangle) {
-        inCavity[triangle] = true;
-        for (int side = 3 * triangle; side < 3 * triangle + 3; side++) {
-            int other = halfedges[side];
-            if (other != -1 && !inCavity[other / 3] && belongs(other)) {
-                grow(other / 3);
-            }
+    private void meet(int point) {
+        if (count == points.length) {
+            points = Arrays.copyOf(points, 2 * count);
+            lost = Arrays.copyOf(lost, 2 * count);
         }
+        points[count] = point;
+        lost[count++] = 0;
+    }
+
+    /**
+     * Goes along a side of a triangle of the cavity, or around what is behind it, if that belongs to the cavity too. Its
+     * start is the point met last; its end is that afterwards. Adds what the side contributes to the lost areas of both, as
+     * in the formula for polygons.
+     */
+    private void side(int side, double centerX, double centerY) {
+        int start = count - 1;
+        int other = triangulation.halfedges[side];
+        double nextX;
+        double nextY;
+        if (other != -1 && belongs(other)) {
+            int t = other - other % 3;
+            nextX = centerX(t);
+            nextY = centerY(t);
+            int second = TriangulationBuilder.next(other);
+            side(second, nextX, nextY);
+            side(TriangulationBuilder.next(second), nextX, nextY);
+        } else {
+            int a = triangulation.triangles[side];
+            int b = triangulation.triangles[TriangulationBuilder.next(side)];
+            double turn = 2 * cross(x(a), y(a), x(b), y(b));
+            nextX = (y(b) * square(a) - y(a) * square(b)) / turn;
+            nextY = (x(a) * square(b) - x(b) * square(a)) / turn;
+            if (start == 0) {
+                firstX = nextX;
+                firstY = nextY;
+            } else {
+                // between the centers of the two new triangles
+                lost[start] += cross(lastX, lastY, nextX, nextY);
+            }
+            lastX = nextX;
+            lastY = nextY;
+            meet(b);
+        }
+        double part = cross(centerX, centerY, nextX, nextY);
+        lost[start] -= part;
+        lost[count - 1] += part;
     }
 
     /**
@@ -86,61 +130,43 @@ final class NaturalNeighbors {
      * position; that follows from the first, except for rounding errors.
      */
     private boolean belongs(int side) {
-        int a = triangles[side];
-        int b = triangles[TriangulationBuilder.next(side)];
-        int tip = triangles[TriangulationBuilder.next(TriangulationBuilder.next(side))];
-        double turnB = cross(x[b], y[b], x[tip], y[tip]);
-        double turnA = cross(x[tip], y[tip], x[a], y[a]);
+        int a = triangulation.triangles[side];
+        int b = triangulation.triangles[TriangulationBuilder.next(side)];
+        int tip = triangulation.triangles[TriangulationBuilder.next(TriangulationBuilder.next(side))];
+        double turnB = cross(x(b), y(b), x(tip), y(tip));
+        double turnA = cross(x(tip), y(tip), x(a), y(a));
         return turnA > 0 && turnB > 0
-                && square(a) * turnB + square(b) * turnA + square(tip) * cross(x[a], y[a], x[b], y[b]) > 0;
+                && square(a) * turnB + square(b) * turnA + square(tip) * cross(x(a), y(a), x(b), y(b)) > 0;
     }
 
-    /** Adds what the sides of a triangle of the cavity contribute to the areas, as in the formula for polygons. */
-    private void collect(int t) {
-        int c = triangles[t + 2];
-        double centerX = centerX(triangles[t], triangles[t + 1], c);
-        double centerY = centerY(triangles[t], triangles[t + 1], c);
-        for (int side = t; side < t + 3; side++) {
-            int a = triangles[side];
-            int b = triangles[TriangulationBuilder.next(side)];
-            int other = halfedges[side];
-            if (other != -1 && inCavity[other / 3]) {
-                // around b, the center behind this side comes next. The same side of the neighbor does it for a
-                int o = other - other % 3;
-                lost[b] += cross(centerX, centerY, centerX(triangles[o], triangles[o + 1], triangles[o + 2]),
-                        centerY(triangles[o], triangles[o + 1], triangles[o + 2]));
-            } else {
-                double turn = 2 * cross(x[a], y[a], x[b], y[b]);
-                double newX = (y[b] * square(a) - y[a] * square(b)) / turn;
-                double newY = (x[a] * square(b) - x[b] * square(a)) / turn;
-                lost[b] += cross(centerX, centerY, newX, newY);
-                lost[a] += cross(newX, newY, centerX, centerY);
-                endX[b] = newX;
-                endY[b] = newY;
-                startX[a] = newX;
-                startY[a] = newY;
-            }
-        }
+    private double centerX(int t) {
+        int c = triangulation.triangles[t + 2];
+        double ax = x(triangulation.triangles[t]) - x(c);
+        double ay = y(triangulation.triangles[t]) - y(c);
+        double bx = x(triangulation.triangles[t + 1]) - x(c);
+        double by = y(triangulation.triangles[t + 1]) - y(c);
+        return x(c) + (by * (ax * ax + ay * ay) - ay * (bx * bx + by * by)) / (2 * cross(ax, ay, bx, by));
     }
 
-    private double centerX(int a, int b, int c) {
-        double ax = x[a] - x[c];
-        double ay = y[a] - y[c];
-        double bx = x[b] - x[c];
-        double by = y[b] - y[c];
-        return x[c] + (by * (ax * ax + ay * ay) - ay * (bx * bx + by * by)) / (2 * cross(ax, ay, bx, by));
+    private double centerY(int t) {
+        int c = triangulation.triangles[t + 2];
+        double ax = x(triangulation.triangles[t]) - x(c);
+        double ay = y(triangulation.triangles[t]) - y(c);
+        double bx = x(triangulation.triangles[t + 1]) - x(c);
+        double by = y(triangulation.triangles[t + 1]) - y(c);
+        return y(c) + (ax * (bx * bx + by * by) - bx * (ax * ax + ay * ay)) / (2 * cross(ax, ay, bx, by));
     }
 
-    private double centerY(int a, int b, int c) {
-        double ax = x[a] - x[c];
-        double ay = y[a] - y[c];
-        double bx = x[b] - x[c];
-        double by = y[b] - y[c];
-        return y[c] + (ax * (bx * bx + by * by) - bx * (ax * ax + ay * ay)) / (2 * cross(ax, ay, bx, by));
+    private double x(int point) {
+        return (triangulation.points[2 * point] - qx) / triangulation.extent;
     }
 
-    private double square(int i) {
-        return x[i] * x[i] + y[i] * y[i];
+    private double y(int point) {
+        return (triangulation.points[2 * point + 1] - qy) / triangulation.extent;
+    }
+
+    private double square(int point) {
+        return x(point) * x(point) + y(point) * y(point);
     }
 
     private static double cross(double ax, double ay, double bx, double by) {

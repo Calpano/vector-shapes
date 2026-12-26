@@ -10,6 +10,7 @@ One point, two points, and points on a line are fine, also with rounding errors.
 The result does not depend on the order of the points.
 * `Triangulation.project(x, y)`: which one to three points are around a position, and how much each of them counts there. Positions outside are moved to the border.
 * `Triangulation.naturalNeighbors(x, y)`: the same with all points around the position, by the weights of Sibson, which is smoother.
+* Both also take the result for a position nearby, which makes them faster with many points.
 * `CoincidentPointsException`, with the indices of two points that are too close to each other for a triangulation.
 
 == 0.1.0 (2026-12-22)

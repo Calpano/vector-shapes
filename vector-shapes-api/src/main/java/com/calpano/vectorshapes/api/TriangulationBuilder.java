@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Builds a {@link Triangulation}: adds the points from left to right, each with triangles to the part of the border that
- * it sees; flips sides until the triangles are Delaunay; settles ties, where both diagonals are fine; and removes triangles at the border that are only there because
+ * it sees, and flips sides until the triangles are Delaunay; settles ties, where both diagonals are fine; and removes triangles at the border that are only there because
  * of rounding errors.
  * <p>
  * It works on a grid of whole numbers, fine enough that rounding to it is far below the tolerance, and coarse
@@ -32,8 +32,11 @@ final class TriangulationBuilder {
     private int[] triangles;
     private int[] halfedges;
     private double extent;
+    /** Sides to look at, with doubles. */
+    private int[] waiting = new int[64];
+    private int waitingCount;
     private int size;
-    /** The border while points are added: for each point on it the next, the one before, and the side to the next. */
+    /** The border while triangles change: for each point on it the next, the one before, and the side to the next. */
     private final int[] hullNext;
     private final int[] hullPrevious;
     private final int[] hullSide;
@@ -51,19 +54,24 @@ final class TriangulationBuilder {
         hullPrevious = new int[count];
         hullSide = new int[count];
         toGrid(points);
-        List<Integer> order = order();
+        int[] order = order();
+        for (int i = 1; i < count; i++) {
+            checkDistance(order[i - 1], order[i]);
+        }
         int line = lineLength(order);
         if (line == count) {
             thereAndBack(order);
             return;
         }
         fan(order, line);
-        for (int i = line + 1; i < count; i++) {
-            add(order.get(i), order.get(i - 1));
-        }
         flipAll();
+        for (int i = line + 1; i < count; i++) {
+            add(order[i], order[i - 1]);
+            flipAll();
+        }
+        checkDistances();
         settleTies();
-        collectBorder(order.get(0));
+        collectBorder(order[0]);
         removeThin();
     }
 
@@ -104,63 +112,101 @@ final class TriangulationBuilder {
             gridX[i] = Math.floor(x * GRID + 0.5);
             gridY[i] = Math.floor(y * GRID + 0.5);
         }
-        double tolerance = Triangulation.TOLERANCE * GRID;
-        for (int i = 0; i < count; i++) {
-            for (int j = i + 1; j < count; j++) {
-                if (squareDistance(i, j) <= tolerance * tolerance) {
-                    throw new CoincidentPointsException(i, j);
+    }
+
+    /** The two nearest points of all always share a side, so this finds out if any two are too close. */
+    private void checkDistances() {
+        for (int side = 0; side < size; side++) {
+            checkDistance(triangles[side], triangles[next(side)]);
+        }
+    }
+
+    private void checkDistance(int a, int b) {
+        if (isCoincident(a, b)) {
+            // only now that it fails, compare all, to name the first two
+            for (int i = 0; i < count; i++) {
+                for (int j = i + 1; j < count; j++) {
+                    if (isCoincident(i, j)) {
+                        throw new CoincidentPointsException(i, j);
+                    }
                 }
             }
         }
     }
 
+    private boolean isCoincident(int a, int b) {
+        double tolerance = Triangulation.TOLERANCE * GRID;
+        return squareDistance(a, b) <= tolerance * tolerance;
+    }
+
     /** All points from left to right, those with the same x from top to bottom. */
-    private List<Integer> order() {
-        List<Integer> order = new ArrayList<>();
+    private int[] order() {
+        int[] order = new int[count];
         for (int i = 0; i < count; i++) {
-            order.add(i);
+            order[i] = i;
         }
-        order.sort((a, b) -> gridX[a] != gridX[b] ? Double.compare(gridX[a], gridX[b]) : Double.compare(gridY[a], gridY[b]));
+        int[] merged = new int[count];
+        for (int width = 1; width < count; width *= 2) {
+            for (int start = 0; start < count; start += 2 * width) {
+                int middle = Math.min(start + width, count);
+                int end = Math.min(middle + width, count);
+                int left = start;
+                int right = middle;
+                for (int i = start; i < end; i++) {
+                    boolean fromLeft = right == end || left < middle && !isLeftOf(order[right], order[left]);
+                    merged[i] = fromLeft ? order[left++] : order[right++];
+                }
+            }
+            int[] swap = order;
+            order = merged;
+            merged = swap;
+        }
         return order;
     }
 
+    private boolean isLeftOf(int a, int b) {
+        return gridX[a] < gridX[b] || gridX[a] == gridX[b] && gridY[a] < gridY[b];
+    }
+
     /** How many of the first points are on one line. */
-    private int lineLength(List<Integer> order) {
+    private int lineLength(int[] order) {
         int line = Math.min(2, count);
-        while (line < count && turn(order.get(0), order.get(1), order.get(line)) == 0) {
+        while (line < count && turn(order[0], order[1], order[line]) == 0) {
             line++;
         }
         return line;
     }
 
-    private void thereAndBack(List<Integer> line) {
-        border.addAll(line);
+    private void thereAndBack(int[] line) {
+        for (int point : line) {
+            border.add(point);
+        }
         for (int i = count - 2; i > 0; i--) {
-            border.add(line.get(i));
+            border.add(line[i]);
         }
     }
 
     /** The first triangles: from the first points, which are on a line, to the one after them. */
-    private void fan(List<Integer> order, int length) {
-        int tip = order.get(length);
-        List<Integer> line = new ArrayList<>(order.subList(0, length));
-        if (turn(line.get(0), line.get(1), tip) < 0) {
+    private void fan(int[] order, int length) {
+        int tip = order[length];
+        int[] line = Arrays.copyOf(order, length);
+        if (turn(line[0], line[1], tip) < 0) {
             for (int i = 0; i < length; i++) {
-                line.set(i, order.get(length - 1 - i));
+                line[i] = order[length - 1 - i];
             }
         }
         int before = -1;
         for (int i = 0; i + 1 < length; i++) {
-            int t = addTriangle(line.get(i), line.get(i + 1), tip);
-            hullLink(line.get(i), line.get(i + 1), t);
+            int t = addTriangle(line[i], line[i + 1], tip);
+            hullLink(line[i], line[i + 1], t);
             if (i == 0) {
-                hullLink(tip, line.get(0), t + 2);
+                hullLink(tip, line[0], t + 2);
             } else {
                 link(t + 2, before);
             }
             before = t + 1;
         }
-        hullLink(line.get(length - 1), tip, before);
+        hullLink(line[length - 1], tip, before);
     }
 
     /**
@@ -211,6 +257,9 @@ final class TriangulationBuilder {
         halfedges[t + 1] = -1;
         halfedges[t + 2] = -1;
         size += 3;
+        await(t);
+        await(t + 1);
+        await(t + 2);
         return t;
     }
 
@@ -225,25 +274,27 @@ final class TriangulationBuilder {
         return side % 3 == 2 ? side - 2 : side + 1;
     }
 
-    /** Flips until nothing changes. This ends, as each flip is a sure improvement: see {@link #inCircle}. */
+    /** Flips waiting sides until none is left. This ends, as each flip is a sure improvement: see {@link #inCircle}. */
     private void flipAll() {
-        boolean changed = true;
-        while (changed) {
-            changed = false;
-            for (int side = 0; side < size; side++) {
-                changed |= flip(side);
-            }
+        while (waitingCount > 0) {
+            flip(waiting[--waitingCount]);
         }
     }
 
-    /** Two triangles with a common side get the other diagonal of their quadrangle instead, if that is better. */
-    private boolean flip(int a) {
-        int b = halfedges[a];
-        if (b == -1 || !inCircle(triangles[a], triangles[next(a)], tip(a), tip(b))) {
-            return false;
+    /** Puts a side on the list of those to look at, as something changed next to it. */
+    private void await(int side) {
+        if (waitingCount == waiting.length) {
+            waiting = Arrays.copyOf(waiting, 2 * waitingCount);
         }
-        swapDiagonal(a, b);
-        return true;
+        waiting[waitingCount++] = side;
+    }
+
+    /** Two triangles with a common side get the other diagonal of their quadrangle instead, if that is better. */
+    private void flip(int a) {
+        int b = halfedges[a];
+        if (b != -1 && inCircle(triangles[a], triangles[next(a)], tip(a), tip(b))) {
+            swapDiagonal(a, b);
+        }
     }
 
     /**
@@ -251,15 +302,14 @@ final class TriangulationBuilder {
      * rounding errors do not. This ends, as each change replaces a side by one of an earlier direction.
      */
     private void settleTies() {
-        boolean changed = true;
-        while (changed) {
-            changed = false;
-            for (int a = 0; a < size; a++) {
-                int b = halfedges[a];
-                if (b != -1 && isBefore(tip(a), tip(b), triangles[a], triangles[b]) && isTie(a, b)) {
-                    swapDiagonal(a, b);
-                    changed = true;
-                }
+        for (int side = 0; side < size; side++) {
+            await(side);
+        }
+        while (waitingCount > 0) {
+            int a = waiting[--waitingCount];
+            int b = halfedges[a];
+            if (b != -1 && isBefore(tip(a), tip(b), triangles[a], triangles[b]) && isTie(a, b)) {
+                swapDiagonal(a, b);
             }
         }
     }
@@ -296,9 +346,22 @@ final class TriangulationBuilder {
         int bTip = next(next(b));
         triangles[a] = triangles[bTip];
         triangles[b] = triangles[aTip];
-        link(a, halfedges[bTip]);
-        link(b, halfedges[aTip]);
+        replace(bTip, a);
+        replace(aTip, b);
         link(aTip, bTip);
+        await(a);
+        await(next(a));
+        await(b);
+        await(next(b));
+    }
+
+    /** The new side is where the old one was, with the same neighbor, or at the border. */
+    private void replace(int oldSide, int newSide) {
+        int other = halfedges[oldSide];
+        link(newSide, other);
+        if (other == -1) {
+            hullSide[triangles[newSide]] = newSide;
+        }
     }
 
     /** The point opposite to a side. */
@@ -307,11 +370,6 @@ final class TriangulationBuilder {
     }
 
     private void collectBorder(int start) {
-        for (int side = 0; side < size; side++) {
-            if (halfedges[side] == -1) {
-                hullSide[triangles[side]] = side;
-            }
-        }
         int point = start;
         do {
             border.add(point);

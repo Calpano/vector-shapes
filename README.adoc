@@ -165,10 +165,12 @@ for (int i = 0; i < at.count(); i++) {
 * `count()` is 3 in a triangle, 2 on the border between two points, and 1 at a point of the border. The weights add up to 1.
 * `naturalNeighbors(25, 10)` gives the same kind of answer, but mixes all points around the position, often more than three, by the weights of Sibson.
 This is smoother: there are no kinks where triangles meet. At the border and outside, it answers as `project`.
+* While something moves, pass the result before: `at = triangulation.project(x, y, at)`, or null at first, and the same for `naturalNeighbors`.
+The answer is the same, but found faster if there are many points.
 * One point, two points, or all points on a line are fine.
 
 .Limitations
-* It is made for some dozens of points, not for thousands: building compares all pairs of points, and each query looks at all triangles. `naturalNeighbors` costs more than `project`.
+* Building takes more than twice as long for twice as many points. On an Apple M4 with Java, it took about 3 µs for 30 points, 0.4 ms for 1000, and 2 ms for 3000.
 * Points cannot be added, moved or removed. Build a new triangulation instead.
 * It always fills the convex hull. There are no holes, no concave borders, and no sides that can be prescribed.
 * Coincident points are refused, not merged: `CoincidentPointsException` has the indices of the first two.
