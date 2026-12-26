@@ -2,7 +2,20 @@
 
 All notable changes to vector-shapes.
 
-== Unreleased (0.1.0-SNAPSHOT)
+== Unreleased
+
+=== Added
+* `Triangulation`, in `vector-shapes-api`: Delaunay triangles between points.
+One point, two points, and points on a line are fine, also with rounding errors.
+The result does not depend on the order of the points.
+* `Triangulation.project(x, y)`: which one to three points are around a position, and how much each of them counts there. Positions outside are moved to the border.
+* `Triangulation.naturalNeighbors(x, y)`: the same with all points around the position, by the weights of Sibson, which is smoother.
+* `CoincidentPointsException`, with the indices of two points that are too close to each other for a triangulation.
+
+== 0.1.0 (2026-12-22)
+
+The first release: the model of SVG Tiny 1.2 and much of SVG 1.1 and SVG 2, with writer, parser, validator and bounds.
+Last added before it:
 
 === Added
 * Variable fonts: `fontWeightNumber(double)` for any weight from 1 to 1000, `fontStretch(String)` with keywords or percentages, and `fontVariation(axis, value)` and `fontVariationSettings(Map)`, which write `font-variation-settings` into `style`.
@@ -12,9 +25,6 @@ Browsers render all three; librsvg ignores `font-variation-settings`.
 * The extended profile allows `style` and `font-stretch`; SVG Tiny reports them, and font weights other than 100 to 900.
 * `Path.transformed(Affine)`: a new path moved by a matrix, keeping the kinds of commands; arcs stay exact arcs, with their sweep turned around by a mirroring matrix.
 * `Path.append(Path)`: joins paths, such as the glyphs of a line of text; a relative move at the start of the other becomes absolute.
-* `Triangulation`: Delaunay triangles between points, and `project(x, y)`, which says which one to three points are around a position and how much each counts there.
-`naturalNeighbors(x, y)` does the same with all natural neighbors, by the weights of Sibson, which is smoother.
-Points on a line, or a rounding error away from one, are fine; coincident points throw a `CoincidentPointsException`.
 
 === Build
 * Releases: a tag `vX.Y.Z` publishes `vector-shapes-api`, `vector-shapes-svg` and their parent to GitHub Packages, with the release of `portable-text-xml` that `portable-text.version` names without `-SNAPSHOT`.
