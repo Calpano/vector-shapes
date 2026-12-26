@@ -3,6 +3,7 @@ package com.calpano.vectorshapes.j2cl;
 import com.calpano.vectorshapes.api.Affine;
 import com.calpano.vectorshapes.api.NumberFormat;
 import com.calpano.vectorshapes.api.Path;
+import com.calpano.vectorshapes.api.Triangulation;
 import com.calpano.vectorshapes.element.SvgClipPath;
 import com.calpano.vectorshapes.element.SvgFeFlood;
 import com.calpano.vectorshapes.element.SvgFeOffset;
@@ -204,7 +205,33 @@ public final class Showcase {
         Path run = Path.of("m0 0 h300 v-500 q20 30 40 0 a50 30 20 1 0 100 0 z").transformed(glyph)
                 .append(Path.of("m400 0 H500 c10 10 20 20 30 0 s5 5 10 0 Z").transformed(glyph));
         b.append(run).append('\n').append(run.bounds()).append('\n');
+        triangulations(b);
         return b.toString();
+    }
+
+    /** Scattered points, a grid with rounding errors, and a line: all triangles, and projections from all around. */
+    private static void triangulations(StringBuilder b) {
+        double[] scattered = new double[60];
+        for (int i = 0; i < scattered.length; i++) {
+            scattered[i] = i * i * 37 % 1009 / 7.0;
+        }
+        double noisy = 0.1 + 0.2;
+        double[][] inputs = {scattered, {0, 0.3, 100, noisy, 200, 0.3, 0, 100, 100, 100 + noisy, 200, 100},
+                {30, 10, 10, 10 / 3.0, 20, 20 / 3.0}, {5, 5}};
+        for (double[] input : inputs) {
+            Triangulation triangulation = Triangulation.of(input);
+            for (int t = 0; t < triangulation.triangleCount(); t++) {
+                b.append(triangulation.trianglePoint(t, 0)).append(' ').append(triangulation.trianglePoint(t, 1))
+                        .append(' ').append(triangulation.trianglePoint(t, 2)).append("; ");
+            }
+            b.append('\n');
+            for (int x = -50; x <= 250; x += 50) {
+                for (int y = -50; y <= 250; y += 50) {
+                    b.append(triangulation.triangleAt(x, y)).append(' ').append(triangulation.project(x, y)).append('\n');
+                }
+            }
+        }
+        b.append(refuses(() -> Triangulation.of(1, 2, 3, 4, 1, 2))).append(refuses(Triangulation::of));
     }
 
     private static String refuses(Runnable action) {

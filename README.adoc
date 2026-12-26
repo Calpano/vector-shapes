@@ -147,6 +147,38 @@ text.fontWeightNumber(650).fontStretch("75%").fontVariation("GRAD", -50);
 So set weight and width with their own attributes, and only other axes with `fontVariation`.
 * The font has to be installed, or embedded with `@font-face`: an SVG shown with `<img>` loads no fonts.
 
+[[triangulation]]
+=== Triangulation
+
+`Triangulation`, in `vector-shapes-api`, puts Delaunay triangles between points.
+Its `project` mixes a position from the one to three points around it, for instance to blend drawings while something is dragged between them:
+
+[source,java]
+----
+Triangulation triangulation = Triangulation.of(0, 0, 100, 0, 0, 100); // x and y of each point
+Triangulation.Projection at = triangulation.project(25, -10);         // outside, so moved to the border: 25, 0
+for (int i = 0; i < at.count(); i++) {
+    System.out.println(at.point(i) + " counts " + at.weight(i));      // 0 counts 0.75, 1 counts 0.25
+}
+----
+
+* `count()` is 3 in a triangle, 2 on the border between two points, and 1 at a point of the border. The weights add up to 1.
+* One point, two points, or all points on a line are fine.
+
+.Limitations
+* It is made for some dozens of points, not for thousands: building compares all pairs of points, and each query looks at all triangles.
+* Points cannot be added, moved or removed. Build a new triangulation instead.
+* It always fills the convex hull. There are no holes, no concave borders, and no sides that can be prescribed.
+* Coincident points are refused, not merged: `CoincidentPointsException` has the indices of the first two.
+* Points count as coincident, or as on a line or circle, up to a millionth of the greater of width and height of all points.
+This cannot be changed, and a single point far away makes it coarser for all others.
+* If four or more points are on a circle, as in each cell of a rectangular grid, several triangulations are equally good.
+The choice is deterministic and does not depend on the order of the points, but moving single points can change it, and with it the weights.
+Movements far below a millionth of the extent usually do not.
+* Weights are linear in each triangle: they change without jumps, but with a kink at each side. There is no smooth interpolation, such as natural neighbors.
+* Beside a point of the border, `project` may answer with two points, one of which counts almost nothing. Do not rely on `count() == 1` to find out if a position is at a point.
+* Neighbors of a triangle, the hull and Voronoi cells are not available.
+
 [[profiles]]
 === Staying in SVG Tiny
 
@@ -161,6 +193,7 @@ To check without declaring it, call `SvgValidator.validate(svg, SvgProfile.TINY)
 == Modules
 
 vector-shapes-api:: What there is to draw, without SVG: `Path`, with all commands of SVG's path data, and `Shape`, a small picture of filled paths, such as an icon.
+Also `Triangulation`, see <<triangulation>>.
 It has no dependencies.
 Who draws without SVG calls `path.simplified()`, which has absolute moves, lines, curves and closes only.
 vector-shapes-svg:: The model of SVG, on top of the API.

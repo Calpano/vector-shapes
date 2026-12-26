@@ -1,5 +1,6 @@
 package com.calpano.vectorshapes;
 
+import com.calpano.vectorshapes.api.Triangulation;
 import com.calpano.vectorshapes.element.SvgClipPath;
 import com.calpano.vectorshapes.element.SvgElement;
 import com.calpano.vectorshapes.element.SvgFilter;
@@ -97,6 +98,19 @@ class ReadmeTest {
         assertThat(SvgValidator.validate(svg)).isEmpty();
         shadow.clear();
         assertThat(Schema.svg11().validate(svg.toSvg())).isEmpty();
+    }
+
+    @Test
+    void triangulation() {
+        Triangulation triangulation = Triangulation.of(0, 0, 100, 0, 0, 100);
+        Triangulation.Projection at = triangulation.project(25, -10);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < at.count(); i++) {
+            b.append(at.point(i) + " counts " + at.weight(i)).append(", ");
+        }
+
+        assertThat(b.toString()).isEqualTo("0 counts 0.75, 1 counts 0.25, ");
+        assertThat(at.y()).isEqualTo(0);
     }
 
     @Test
