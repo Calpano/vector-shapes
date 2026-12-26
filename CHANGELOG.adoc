@@ -13,6 +13,7 @@ Browsers render all three; librsvg ignores `font-variation-settings`.
 * `Path.transformed(Affine)`: a new path moved by a matrix, keeping the kinds of commands; arcs stay exact arcs, with their sweep turned around by a mirroring matrix.
 * `Path.append(Path)`: joins paths, such as the glyphs of a line of text; a relative move at the start of the other becomes absolute.
 * `Triangulation`: Delaunay triangles between points, and `project(x, y)`, which says which one to three points are around a position and how much each counts there.
+`naturalNeighbors(x, y)` does the same with all natural neighbors, by the weights of Sibson, which is smoother.
 Points on a line, or a rounding error away from one, are fine; coincident points throw a `CoincidentPointsException`.
 
 === Build

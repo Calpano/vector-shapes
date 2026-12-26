@@ -2,7 +2,8 @@ package com.calpano.vectorshapes.api;
 
 /**
  * Triangles between points, as even as possible (Delaunay): no point is inside the circle through the corners of a
- * triangle. {@link #project} says which points are around a position, and how much each of them counts there.
+ * triangle. {@link #project} says which points are around a position, and how much each of them counts there;
+ * {@link #naturalNeighbors} does so more smoothly.
  * <p>
  * Points are named by their index in the input. One point, two points, or all points on a line are fine; then there are
  * no triangles. Distances up to a millionth of the extent of all points count as rounding errors: a point that is so
@@ -21,7 +22,15 @@ public final class Triangulation {
     /** By how much a weight may be negative from rounding. For the thinnest triangles, that is up to about 1e-10. */
     private static final double WEIGHT_ERROR = 1e-9;
 
-    private final double[] points;
+    /**
+     * What counts as being at a point or at the border for {@link #naturalNeighbors}, as a part of the extent. Nearer to
+     * the border, circles through the position get so huge that rounding errors show.
+     */
+    private static final double AT = 1e-8;
+
+    final double[] points;
+    /** The greater of width and height of all points. */
+    final double extent;
     /** Three points for each triangle, see {@link TriangulationBuilder}. */
     final int[] triangles;
     /** For each side of a triangle the same side of its neighbor, or -1. */
@@ -31,6 +40,7 @@ public final class Triangulation {
 
     private Triangulation(double[] points, TriangulationBuilder builder) {
         this.points = points;
+        this.extent = builder.extent();
         this.triangles = builder.triangles();
         this.halfedges = builder.halfedges();
         this.hull = builder.hull();
@@ -124,10 +134,52 @@ public final class Triangulation {
             double w1 = Math.max(0, weight(t, 1, x, y));
             double w2 = Math.max(0, 1 - w0 - w1);
             double sum = w0 + w1 + w2;
-            return new Projection(x, y, 0, 3, triangles[t], triangles[t + 1], triangles[t + 2],
-                    w0 / sum, w1 / sum, w2 / sum);
+            return new Projection(x, y, 0, new int[]{triangles[t], triangles[t + 1], triangles[t + 2]},
+                    new double[]{w0 / sum, w1 / sum, w2 / sum});
         }
         return onBorder(x, y);
+    }
+
+    /**
+     * As {@link #project}, but smoother: it mixes all <i>natural neighbors</i> of the position, often more than three. These
+     * are the points that would lose a part of their area to a point at the position, if each point has the area that is
+     * nearest to it. The weight is that part.
+     * <p>
+     * It does not depend on which triangles were chosen for points on a circle. At the border and outside of it, at a point,
+     * and without triangles, the result is that of {@link #project}, or the point alone.
+     *
+     * @throws IllegalArgumentException if a number is not finite
+     */
+    public Projection naturalNeighbors(double x, double y) throws IllegalArgumentException {
+        finite(x);
+        finite(y);
+        int triangle = triangleAt(x, y);
+        Projection border = onBorder(x, y);
+        if (triangle < 0 || border.distance <= AT * extent) {
+            return border;
+        }
+        for (int corner = 0; corner < 3; corner++) {
+            int p = triangles[3 * triangle + corner];
+            double distance = Math.sqrt(square(points[2 * p] - x) + square(points[2 * p + 1] - y));
+            if (distance <= AT * extent) {
+                return new Projection(points[2 * p], points[2 * p + 1], distance, new int[]{p}, new double[]{1});
+            }
+        }
+        double[] all = NaturalNeighbors.weights(this, triangle, x, y);
+        int count = 0;
+        for (double weight : all) {
+            count += weight > 0 ? 1 : 0;
+        }
+        int[] neighbors = new int[count];
+        double[] weights = new double[count];
+        int next = 0;
+        for (int i = 0; i < all.length; i++) {
+            if (all[i] > 0) {
+                neighbors[next] = i;
+                weights[next++] = all[i];
+            }
+        }
+        return new Projection(x, y, 0, neighbors, weights);
     }
 
     private Projection onBorder(double x, double y) {
@@ -161,9 +213,9 @@ public final class Triangulation {
         }
         double distance = Math.sqrt(best);
         if (bestT == 0 || bestT == 1) {
-            return new Projection(bestX, bestY, distance, 1, bestT == 0 ? bestA : bestB, -1, -1, 1, 0, 0);
+            return new Projection(bestX, bestY, distance, new int[]{bestT == 0 ? bestA : bestB}, new double[]{1});
         }
-        return new Projection(bestX, bestY, distance, 2, bestA, bestB, -1, 1 - bestT, bestT, 0);
+        return new Projection(bestX, bestY, distance, new int[]{bestA, bestB}, new double[]{1 - bestT, bestT});
     }
 
     private static double square(double d) {
@@ -177,34 +229,24 @@ public final class Triangulation {
     }
 
     /**
-     * A position in the area of the points, as a mix of one to three of them: a single point, two for a position on the
-     * border between them, or three for one in a triangle.
+     * A position in the area of the points, as a mix of some of them: a single point, two for a position on the border
+     * between them, and three for one in a triangle, or more with {@link #naturalNeighbors}. The points, each times its
+     * weight, add up to the position.
      */
     public static final class Projection {
 
         private final double x;
         private final double y;
         private final double distance;
-        private final int count;
-        private final int point0;
-        private final int point1;
-        private final int point2;
-        private final double weight0;
-        private final double weight1;
-        private final double weight2;
+        private final int[] points;
+        private final double[] weights;
 
-        private Projection(double x, double y, double distance, int count, int point0, int point1, int point2,
-                           double weight0, double weight1, double weight2) {
+        private Projection(double x, double y, double distance, int[] points, double[] weights) {
             this.x = x;
             this.y = y;
             this.distance = distance;
-            this.count = count;
-            this.point0 = point0;
-            this.point1 = point1;
-            this.point2 = point2;
-            this.weight0 = weight0;
-            this.weight1 = weight1;
-            this.weight2 = weight2;
+            this.points = points;
+            this.weights = weights;
         }
 
         public double x() {
@@ -215,26 +257,26 @@ public final class Triangulation {
             return y;
         }
 
-        /** How far it is from the position that was asked for; 0 in a triangle. */
+        /** How far it is from the position that was asked for; 0 if that is mixed from three points or more. */
         public double distance() {
             return distance;
         }
 
-        /** How many points it is mixed from: 1, 2 or 3. */
+        /** How many points it is mixed from. */
         public int count() {
-            return count;
+            return points.length;
         }
 
         /** The index of a point, for i from 0 to below {@link #count}. */
         public int point(int i) {
-            checkIndex(i, count);
-            return i == 0 ? point0 : i == 1 ? point1 : point2;
+            checkIndex(i, points.length);
+            return points[i];
         }
 
         /** How much that point counts, from 0 to 1; all together 1. Of two points, the second one's is the way from the first. */
         public double weight(int i) {
-            checkIndex(i, count);
-            return i == 0 ? weight0 : i == 1 ? weight1 : weight2;
+            checkIndex(i, points.length);
+            return weights[i];
         }
 
         /** Like {@code Projection[x=5, y=0, distance=2, 0: 0.5, 1: 0.5]}, the same in Java and JavaScript. */
@@ -243,7 +285,7 @@ public final class Triangulation {
             NumberFormat f = NumberFormat.DEFAULT;
             StringBuilder b = new StringBuilder("Projection[x=" + f.format(x) + ", y=" + f.format(y) + ", distance="
                     + f.format(distance));
-            for (int i = 0; i < count; i++) {
+            for (int i = 0; i < points.length; i++) {
                 b.append(", ").append(point(i)).append(": ").append(f.format(weight(i)));
             }
             return b.append(']').toString();

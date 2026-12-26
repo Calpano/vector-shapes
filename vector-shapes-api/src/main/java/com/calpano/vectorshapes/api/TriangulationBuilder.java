@@ -31,6 +31,7 @@ final class TriangulationBuilder {
     private final double[] gridY;
     private int[] triangles;
     private int[] halfedges;
+    private double extent;
     private int size;
     /** The border while points are added: for each point on it the next, the one before, and the side to the next. */
     private final int[] hullNext;
@@ -70,6 +71,11 @@ final class TriangulationBuilder {
         return Arrays.copyOf(triangles, size);
     }
 
+    /** The greater of width and height of all points. */
+    double extent() {
+        return extent;
+    }
+
     int[] halfedges() {
         return Arrays.copyOf(halfedges, size);
     }
@@ -87,7 +93,7 @@ final class TriangulationBuilder {
         for (int i = 0; i < count; i++) {
             bounds = bounds.with(points[2 * i], points[2 * i + 1]);
         }
-        double extent = Math.max(bounds.width(), bounds.height());
+        extent = Math.max(bounds.width(), bounds.height());
         if (Double.isInfinite(extent)) {
             throw new IllegalArgumentException("Points are too far apart");
         }
@@ -215,7 +221,7 @@ final class TriangulationBuilder {
         }
     }
 
-    private static int next(int side) {
+    static int next(int side) {
         return side % 3 == 2 ? side - 2 : side + 1;
     }
 

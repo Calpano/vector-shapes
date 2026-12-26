@@ -227,7 +227,8 @@ public final class Showcase {
             b.append('\n');
             for (int x = -50; x <= 250; x += 50) {
                 for (int y = -50; y <= 250; y += 50) {
-                    b.append(triangulation.triangleAt(x, y)).append(' ').append(triangulation.project(x, y)).append('\n');
+                    b.append(triangulation.triangleAt(x, y)).append(' ').append(triangulation.project(x, y))
+                            .append(' ').append(triangulation.naturalNeighbors(x + 7, y + 3)).append('\n');
                 }
             }
         }

@@ -163,10 +163,12 @@ for (int i = 0; i < at.count(); i++) {
 ----
 
 * `count()` is 3 in a triangle, 2 on the border between two points, and 1 at a point of the border. The weights add up to 1.
+* `naturalNeighbors(25, 10)` gives the same kind of answer, but mixes all points around the position, often more than three, by the weights of Sibson.
+This is smoother: there are no kinks where triangles meet. At the border and outside, it answers as `project`.
 * One point, two points, or all points on a line are fine.
 
 .Limitations
-* It is made for some dozens of points, not for thousands: building compares all pairs of points, and each query looks at all triangles.
+* It is made for some dozens of points, not for thousands: building compares all pairs of points, and each query looks at all triangles. `naturalNeighbors` costs more than `project`.
 * Points cannot be added, moved or removed. Build a new triangulation instead.
 * It always fills the convex hull. There are no holes, no concave borders, and no sides that can be prescribed.
 * Coincident points are refused, not merged: `CoincidentPointsException` has the indices of the first two.
@@ -175,9 +177,11 @@ This cannot be changed, and a single point far away makes it coarser for all oth
 * If four or more points are on a circle, as in each cell of a rectangular grid, several triangulations are equally good.
 The choice is deterministic and does not depend on the order of the points, but moving single points can change it, and with it the weights.
 Movements far below a millionth of the extent usually do not.
-* Weights are linear in each triangle: they change without jumps, but with a kink at each side. There is no smooth interpolation, such as natural neighbors.
-* Beside a point of the border, `project` may answer with two points, one of which counts almost nothing. Do not rely on `count() == 1` to find out if a position is at a point.
-* Neighbors of a triangle, the hull and Voronoi cells are not available.
+The weights of `naturalNeighbors` do not depend on this choice.
+* The weights of `project` are linear in each triangle: they change without jumps, but with a kink at each side.
+Those of `naturalNeighbors` have a kink only at the points themselves and at the border.
+* Beside a point of the border, `project` may answer with two points, one of which counts almost nothing. In a triangle, `project` answers with three points even at a corner. Do not rely on `count() == 1` to find out if a position is at a point.
+* The neighbors of a triangle, the hull and Voronoi cells are not available.
 
 [[profiles]]
 === Staying in SVG Tiny
