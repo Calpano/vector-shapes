@@ -73,6 +73,10 @@ Opacity:: `opacity` on everything that is painted, groups included.
 Gradients and colors have `stopOpacity` and alpha instead.
 Colors:: All names of CSS, `SvgColor.ORANGE` or `fill("orange")`; alpha, as `ORANGE.withAlpha(0.5)` or `fill("rgb(255 165 0 / 50%)")`; and `hsl`.
 Opaque colors are always written as `#rrggbb`, others as `rgba(...)`.
+Variables of CSS:: `fill("var(--accent)")`, or `new SvgVariable("--accent", SvgColor.ORANGE)` with a fallback, wherever a color goes.
+Browsers look them up, few other programs do.
+Set them in CSS around the drawing, or with `style("--accent: orange")`.
+For other values, and within functions such as `rgb(var(--accent) / 50%)`, use text: `attribute("opacity", "var(--faded)")`.
 Gradients:: Focus (`fx`, `fy`, `fr`), `gradientTransform`, `spreadMethod`, and `href` to take stops and attributes from another gradient.
 Text:: `textLength` with `lengthAdjust`, `textDecoration`, `dx` and `dy`, on `text` and `tspan`; and `x`, `y` and `rotate` on `tspan` too.
 Text on a path:: `textPath` in `text`, see <<textpath>>.

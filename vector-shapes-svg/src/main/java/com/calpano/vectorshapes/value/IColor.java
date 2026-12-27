@@ -2,19 +2,23 @@ package com.calpano.vectorshapes.value;
 
 import com.calpano.vectorshapes.api.NumberFormat;
 
-/** An {@link SvgColor}, or {@link #CURRENT_COLOR}. */
+/** An {@link SvgColor}, an {@link SvgVariable}, or {@link #CURRENT_COLOR}. */
 public interface IColor extends IPaint {
 
     /** The value of the {@code color} property. */
     IColor CURRENT_COLOR = Keyword.CURRENT_COLOR;
 
     /**
-     * Reads {@code currentColor}, or what {@link SvgColor#of} reads.
+     * Reads {@code currentColor}, {@code var(--name)} with an optional fallback, or what {@link SvgColor#of} reads.
      *
-     * @throws IllegalArgumentException if it is neither
+     * @throws IllegalArgumentException if it is none of these
      */
     static IColor of(String text) throws IllegalArgumentException {
-        return text.trim().equals("currentColor") ? CURRENT_COLOR : SvgColor.of(text);
+        String color = text.trim();
+        if (color.equals("currentColor")) {
+            return CURRENT_COLOR;
+        }
+        return SvgVariable.isVariable(color) ? SvgVariable.parse(color) : SvgColor.of(color);
     }
 
     /** Colors that are keywords and have no components. */

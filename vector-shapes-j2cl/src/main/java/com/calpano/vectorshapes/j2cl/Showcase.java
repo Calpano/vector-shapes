@@ -112,7 +112,7 @@ public final class Showcase {
                 .textDecoration(TextDecoration.UNDERLINE, TextDecoration.LINE_THROUGH);
         SvgPath ring = svg.addDefs().addPath("M20 190A40 40 0 0 1 100 190").id("ring");
         svg.addText().fontSize(11).addTextPath(ring, "along the ").startOffset(SvgLength.percent(50))
-                .textAnchor(TextAnchor.MIDDLE).addTspan("ring").fill("crimson");
+                .textAnchor(TextAnchor.MIDDLE).addTspan("ring").fill("var(--accent, crimson)");
         effects(svg);
         return svg;
     }

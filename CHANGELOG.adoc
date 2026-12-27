@@ -20,6 +20,8 @@ What a layer shows is an `ILayerContent`; `BoxContent` is one for programs that 
 * `SvgBounds.below(element, affine)`: the box after another matrix.
 * `textPath`, text along a path: `SvgText.addTextPath(path, text)`, with `href`, `startOffset` and `tspan`. It is not in SVG Tiny, and the validator says so.
 Read from a file, it is now an `SvgTextPath`, no longer an `SvgRawXml`.
+* `SvgVariable`: variables of CSS as colors and paints, also as text: `fill("var(--accent)")`, with an optional fallback.
+Read from a file, they are now typed, no longer kept as text.
 
 == 0.1.0 (2026-12-22)
 

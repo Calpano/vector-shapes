@@ -85,6 +85,9 @@ public final class SvgValidator {
             if (profile == SvgProfile.TINY && COLORED.contains(name) && element.attribute(name).contains("rgba(")) {
                 problem(element, "colors with alpha are not in SVG Tiny: " + name);
             }
+            if (profile == SvgProfile.TINY && COLORED.contains(name) && element.attribute(name).contains("var(")) {
+                problem(element, "variables are not in SVG Tiny: " + name);
+            }
             if (profile == SvgProfile.TINY && name.equals("font-weight") && element.get(SvgAttributes.FONT_WEIGHT) == null
                     && SvgNumbers.isNumber(element.attribute(name).trim())) {
                 problem(element, "SVG Tiny has only the font weights 100, 200 … 900: " + element.attribute(name));
