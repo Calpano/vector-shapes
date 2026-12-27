@@ -68,7 +68,8 @@ public final class SvgBounds {
 
     /**
      * Measures {@code text} and {@code textArea} elements: gives the box of one in its own user units, before its
-     * transform, or null to leave it out. Their children are not looked at. By default text is left out.
+     * transform, or null to leave it out. Their children are not looked at, so for a
+     * {@code textPath} it is up to the function to follow the path. By default text is left out.
      */
     public SvgBounds withText(Function<SvgElement<?>, Bounds> value) {
         return new SvgBounds(curves, arcs, stroke, value);

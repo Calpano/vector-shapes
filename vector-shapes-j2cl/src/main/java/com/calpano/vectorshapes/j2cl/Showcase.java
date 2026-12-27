@@ -13,6 +13,7 @@ import com.calpano.vectorshapes.element.SvgG;
 import com.calpano.vectorshapes.element.SvgLinearGradient;
 import com.calpano.vectorshapes.element.SvgMarker;
 import com.calpano.vectorshapes.element.SvgMask;
+import com.calpano.vectorshapes.element.SvgPath;
 import com.calpano.vectorshapes.element.SvgPattern;
 import com.calpano.vectorshapes.element.SvgRadialGradient;
 import com.calpano.vectorshapes.element.SvgRawXml;
@@ -109,6 +110,9 @@ public final class Showcase {
         svg.addText(10, 20, "").fontSize(SvgLength.pt(9)).addTspan("fitted").dx(1, 0.5).textLength(60)
                 .lengthAdjust(LengthAdjust.SPACING_AND_GLYPHS)
                 .textDecoration(TextDecoration.UNDERLINE, TextDecoration.LINE_THROUGH);
+        SvgPath ring = svg.addDefs().addPath("M20 190A40 40 0 0 1 100 190").id("ring");
+        svg.addText().fontSize(11).addTextPath(ring, "along the ").startOffset(SvgLength.percent(50))
+                .textAnchor(TextAnchor.MIDDLE).addTspan("ring").fill("crimson");
         effects(svg);
         return svg;
     }

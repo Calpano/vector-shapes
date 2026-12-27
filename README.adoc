@@ -75,6 +75,7 @@ Colors:: All names of CSS, `SvgColor.ORANGE` or `fill("orange")`; alpha, as `ORA
 Opaque colors are always written as `#rrggbb`, others as `rgba(...)`.
 Gradients:: Focus (`fx`, `fy`, `fr`), `gradientTransform`, `spreadMethod`, and `href` to take stops and attributes from another gradient.
 Text:: `textLength` with `lengthAdjust`, `textDecoration`, `dx` and `dy`, on `text` and `tspan`; and `x`, `y` and `rotate` on `tspan` too.
+Text on a path:: `textPath` in `text`, see <<textpath>>.
 Variable fonts:: `fontWeightNumber(650)`, `fontStretch("75%")`, and any axis with `fontVariation("GRAD", -50)`, see <<fonts>>.
 CSS:: `style("fill: red")`; `CssDeclarations` reads and changes single declarations in it.
 Units:: `width(SvgLength.percent(50))`, `fontSize(SvgLength.px(16))`, on everything that is a position, a size or a stroke width.
@@ -185,6 +186,21 @@ Those of `naturalNeighbors` have a kink only at the points themselves and at the
 * Beside a point of the border, `project` may answer with two points, one of which counts almost nothing. In a triangle, `project` answers with three points even at a corner. Do not rely on `count() == 1` to find out if a position is at a point.
 * The neighbors of a triangle, the hull and Voronoi cells are not available.
 
+[[textpath]]
+=== Text on a path
+
+[source,java]
+----
+SvgRoot svg = new SvgRoot(100, 100);
+SvgPath ring = svg.addDefs().addPath("M10 50A40 40 0 0 1 90 50").id("ring");
+svg.addText().addTextPath(ring, "Hello").startOffset(SvgLength.percent(50)).textAnchor(TextAnchor.MIDDLE);
+----
+
+* The text runs in the direction of the path, on its left side as one moves along it. What reaches beyond the ends of the path is not painted.
+* The transform of the path itself counts, those of the elements around it do not.
+So with <<layers>>, keep the path in `defs`: elsewhere, a path with an id becomes a layer, with other transforms.
+* `SvgBounds` does not follow the path: the function given to `withText` gets the `text` element and has to do that.
+
 [[layers]]
 === Layers
 
@@ -202,7 +218,7 @@ LayeredView mixed = ViewMixer.mix(SvgLayers.of(before), SvgLayers.of(after), 0.5
 String svg = SvgLayers.draw(mixed).toSvg(); // turned by 5 degrees, 60 wide, and gray
 ----
 
-* `SvgLayers.of` takes a drawing apart, and uses it up: each element with an id becomes a `Layer`, and all else is one more, painted first.
+* `SvgLayers.of` takes a drawing apart, and uses it up: each element with an id becomes a `Layer`, unless it is part of a text, and all else is one more, painted first.
 Transform and opacity of the elements around are included, but other inherited attributes, such as `fill`, are lost.
 * Rotations stay rotations, and go the short way. Transforms with different steps are mixed as matrices.
 * What cannot be mixed, such as text, comes from the first picture, the _base_. With `ViewMixer.mix(views, weights)`, that is the one with the greatest weight.
@@ -219,7 +235,7 @@ A layer that is the same instance in both pictures stays that instance, so only 
 To check without declaring it, call `SvgValidator.validate(svg, SvgProfile.TINY)`.
 
 .Not in the model
-* `symbol`, the `style` element, `textPath`, `view`
+* `symbol`, the `style` element, `view`, and `side`, `method`, `spacing` and `path` of `textPath`
 * units in lists, such as `strokeDasharray`, and the `x` and `y` of text
 
 [[modules]]

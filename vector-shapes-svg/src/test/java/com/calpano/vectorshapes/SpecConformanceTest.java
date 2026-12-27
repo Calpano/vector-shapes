@@ -170,6 +170,7 @@ class SpecConformanceTest {
         assertThat(accepted.get("text fontSize")).hasSize(2);
         assertThat(accepted.get("stop offset")).hasSize(2);
         assertThat(accepted.get("tspan textLength")).hasSize(2);
+        assertThat(accepted.get("textPath startOffset")).hasSize(2);
         assertThat(accepted.get("tspan textDecoration")).hasSize(2);
         assertThat(accepted.get("feBlend mode")).containsAtLeast("NORMAL", "MULTIPLY", "SCREEN", "DARKEN", "LIGHTEN");
         assertThat(rejected).isEmpty();
@@ -307,7 +308,7 @@ class SpecConformanceTest {
                 Map.entry("ellipse", List.of("rx", "ry")), Map.entry("path", List.of("d")),
                 Map.entry("polygon", List.of("points")), Map.entry("polyline", List.of("points")),
                 Map.entry("stop", List.of("offset")), Map.entry("use", List.of("xlink:href")),
-                Map.entry("a", List.of("xlink:href")), Map.entry("foreignObject", List.of("width", "height")),
+                Map.entry("a", List.of("xlink:href")), Map.entry("textPath", List.of("xlink:href")), Map.entry("foreignObject", List.of("width", "height")),
                 Map.entry("image", List.of("xlink:href", "width", "height")), Map.entry("font", List.of("horiz-adv-x")),
                 Map.entry("feBlend", List.of("in2")), Map.entry("feComposite", List.of("in2")),
                 Map.entry("feDisplacementMap", List.of("in2")), Map.entry("feImage", List.of("xlink:href")),
@@ -353,7 +354,7 @@ class SpecConformanceTest {
                 || rejection.matches("solidColor (fontStretch|style)\\(.*")
                 || rejection.matches("\\w+ fontStretch\\(.*attribute \"font-stretch\" not allowed here")
                 || rejection.matches("\\w+ fontWeightNumber\\(650.0\\).*")
-                || rejection.matches("clipPath stop(Color|Opacity)\\(.*")
+                || rejection.matches("(clipPath|textPath) stop(Color|Opacity)\\(.*")
                 || rejection.matches("(feImage|marker|pattern) preserveAspectRatio\\(.*must be a string matching.*")
                 || rejection.matches("fe\\w+ classNames\\(.*")) {
             return true;

@@ -155,6 +155,8 @@ public final class SvgElements {
                 return new SvgText();
             case "textArea":
                 return new SvgTextArea();
+            case "textPath":
+                return new SvgTextPath();
             case "title":
                 return new SvgTitle();
             case "tspan":

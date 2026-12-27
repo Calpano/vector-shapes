@@ -14,6 +14,7 @@ import com.calpano.vectorshapes.layers.ViewMixer;
 import com.calpano.vectorshapes.measure.SvgBounds;
 import com.calpano.vectorshapes.mix.SvgLayers;
 import com.calpano.vectorshapes.read.SvgParser;
+import com.calpano.vectorshapes.value.SvgLength;
 import com.calpano.vectorshapes.value.SvgTransform;
 import org.junit.jupiter.api.Test;
 
@@ -165,5 +166,21 @@ class SvgLayersTest {
         assertThat(SvgTransform.of(svg.toTransform()).steps()).isEqualTo(svg.steps());
         assertThat(new SvgTransform().refSvg(1, 2).toTransform().isNone()).isTrue();
         assertThat(new SvgTransform().refSvg(1, 2).affine()).isEqualTo(Affine.IDENTITY);
+    }
+
+    /** Parts of a text with ids are no layers, else they would be gone from the text. */
+    @Test
+    void textStaysTogether() {
+        Consumer<SvgG> content = g -> g.addText(t -> {
+            t.id("label").addTextPath("#ring", "a").id("part").startOffset(SvgLength.percent(20));
+            t.addTspan("b").id("run");
+        });
+        assertThat(view(content).ids()).containsExactly(SvgLayers.REST, "label");
+        String mixed = mix(content, g -> g.addText(t -> {
+            t.id("label").addTextPath("#other", "c").id("part").startOffset(SvgLength.percent(40));
+            t.addTspan("d").id("run");
+        }), 0.5);
+        assertThat(mixed).contains("<text id=\"label\"><textPath xlink:href=\"#ring\" id=\"part\" startOffset=\"30%\">a</textPath>"
+                + "<tspan id=\"run\">b</tspan></text>");
     }
 }

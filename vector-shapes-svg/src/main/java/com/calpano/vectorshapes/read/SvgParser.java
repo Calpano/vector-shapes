@@ -57,7 +57,7 @@ public final class SvgParser {
 
     /**
      * Whether to keep text of white space only between elements. With false the writer indents the result as its own,
-     * but white space in {@code text}, {@code tspan} and {@code textArea} is kept, where it is shown.
+     * but white space in {@code text}, {@code tspan}, {@code textPath} and {@code textArea} is kept, where it is shown.
      */
     public SvgParser withWhiteSpace(boolean value) {
         return new SvgParser(typed, value);
@@ -274,7 +274,7 @@ public final class SvgParser {
     }
 
     private static boolean showsText(String tag) {
-        return tag.equals("text") || tag.equals("tspan") || tag.equals("textArea");
+        return tag.equals("text") || tag.equals("tspan") || tag.equals("textPath") || tag.equals("textArea");
     }
 
     @SuppressWarnings("unchecked")

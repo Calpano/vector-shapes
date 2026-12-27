@@ -31,6 +31,9 @@ public final class SvgLayers {
     private static final Set<String> RESOURCES = Set.of("defs", "clipPath", "mask", "pattern", "marker", "filter",
             "linearGradient", "radialGradient", "symbol", "font");
 
+    /** Elements whose parts belong together, such as {@code tspan} and {@code textPath}. Ids in there make no layers. */
+    private static final Set<String> TEXTS = Set.of("text", "textArea");
+
     private SvgLayers() {
     }
 
@@ -86,7 +89,8 @@ public final class SvgLayers {
             layers.add(layer);
         }
         for (SvgNode node : new ArrayList<>(element.children())) {
-            if (node instanceof SvgElement<?> child && !RESOURCES.contains(child.tag())) {
+            if (node instanceof SvgElement<?> child && !RESOURCES.contains(child.tag())
+                    && !TEXTS.contains(element.tag())) {
                 extract(child, layer, zIndexes, emerges, layers);
             }
         }

@@ -135,7 +135,8 @@ public final class SvgWriter {
 
     /** Whether white space between the children would be part of the text. */
     private static boolean hasText(SvgElement<?> element) {
-        if (element.tag().equals("text") || element.tag().equals("textArea") || element.tag().equals("tspan")) {
+        if (element.tag().equals("text") || element.tag().equals("textArea") || element.tag().equals("tspan")
+                || element.tag().equals("textPath")) {
             return true;
         }
         for (SvgNode child : element.children()) {

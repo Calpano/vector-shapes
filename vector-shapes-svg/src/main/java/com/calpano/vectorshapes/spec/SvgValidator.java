@@ -139,8 +139,10 @@ public final class SvgValidator {
     private void checkChildren(SvgElement<?> element) {
         SvgElement<?> container = element;
         boolean inLink = false;
+        boolean inSpan = false;
         while (container != null && SvgSpec.isTransparent(container.tag())) {
             inLink |= container.tag().equals("a");
+            inSpan |= container.tag().equals("tspan");
             container = container.parent();
         }
         if (container == null) {
@@ -153,7 +155,8 @@ public final class SvgValidator {
         for (SvgNode child : element.children()) {
             if (child instanceof SvgElement<?> inner) {
                 boolean known = SvgSpec.attributes(profile, inner.tag()) != null;
-                if (known && !allowed.contains(inner.tag()) || inLink && inner.tag().equals("a")) {
+                if (known && !allowed.contains(inner.tag()) || inLink && inner.tag().equals("a")
+                        || known && inSpan && inner.tag().equals("textPath")) {
                     problem(inner, "element is not allowed in " + element.tag());
                 }
             } else if (child instanceof SvgCharacters text && !allowed.contains(SvgSpec.TEXT)

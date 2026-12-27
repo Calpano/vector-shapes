@@ -18,6 +18,8 @@ What a layer shows is an `ILayerContent`; `BoxContent` is one for programs that 
 * `Transform`, in `vector-shapes-api`: an immutable list of steps, which can be mixed step by step. `SvgTransform.toTransform()` and `SvgTransform.of(Transform)` convert.
 * `Point`, in `vector-shapes-api`.
 * `SvgBounds.below(element, affine)`: the box after another matrix.
+* `textPath`, text along a path: `SvgText.addTextPath(path, text)`, with `href`, `startOffset` and `tspan`. It is not in SVG Tiny, and the validator says so.
+Read from a file, it is now an `SvgTextPath`, no longer an `SvgRawXml`.
 
 == 0.1.0 (2026-12-22)
 

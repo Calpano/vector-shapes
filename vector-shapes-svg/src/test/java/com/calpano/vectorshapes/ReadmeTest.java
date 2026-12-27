@@ -7,6 +7,7 @@ import com.calpano.vectorshapes.element.SvgFilter;
 import com.calpano.vectorshapes.element.SvgLinearGradient;
 import com.calpano.vectorshapes.element.SvgMarker;
 import com.calpano.vectorshapes.element.SvgMask;
+import com.calpano.vectorshapes.element.SvgPath;
 import com.calpano.vectorshapes.element.SvgPattern;
 import com.calpano.vectorshapes.element.SvgRadialGradient;
 import com.calpano.vectorshapes.element.SvgRoot;
@@ -17,6 +18,7 @@ import com.calpano.vectorshapes.read.SvgParser;
 import com.calpano.vectorshapes.spec.SvgProblem;
 import com.calpano.vectorshapes.spec.SvgValidator;
 import com.calpano.vectorshapes.value.Keywords.LineJoin;
+import com.calpano.vectorshapes.value.Keywords.TextAnchor;
 import com.calpano.vectorshapes.value.Keywords.Units;
 import com.calpano.vectorshapes.value.SvgColor;
 import com.calpano.vectorshapes.value.SvgLength;
@@ -116,6 +118,16 @@ class ReadmeTest {
         assertThat(svg).contains("rotate(365)");
         assertThat(svg).contains("width=\"60\"");
         assertThat(svg).contains("fill=\"#808080\"");
+    }
+
+    @Test
+    void textPath() {
+        SvgRoot svg = new SvgRoot(100, 100);
+        SvgPath ring = svg.addDefs().addPath("M10 50A40 40 0 0 1 90 50").id("ring");
+        svg.addText().addTextPath(ring, "Hello").startOffset(SvgLength.percent(50)).textAnchor(TextAnchor.MIDDLE);
+
+        assertThat(SvgValidator.validate(svg)).isEmpty();
+        assertThat(svg.toSvg()).contains("startOffset=\"50%\"");
     }
 
     @Test

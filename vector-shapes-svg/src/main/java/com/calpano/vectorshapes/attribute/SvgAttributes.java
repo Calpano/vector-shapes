@@ -293,6 +293,7 @@ public final class SvgAttributes {
     public static final SvgAttribute<Double> SPECULAR_CONSTANT = SvgAttribute.number("specularConstant");
     public static final SvgAttribute<Double> SPECULAR_EXPONENT = SvgAttribute.number("specularExponent");
     public static final SvgAttribute<SpreadMethod> SPREAD_METHOD = SvgAttribute.keyword("spreadMethod", SpreadMethod.values());
+    public static final SvgAttribute<Double> START_OFFSET = SvgAttribute.length("startOffset");
     public static final SvgAttribute<List<Double>> STD_DEVIATION = SvgAttribute.numbers("stdDeviation", " ");
     public static final SvgAttribute<Double> STEMH = SvgAttribute.number("stemh");
     public static final SvgAttribute<Double> STEMV = SvgAttribute.number("stemv");
@@ -405,7 +406,7 @@ public final class SvgAttributes {
             REPEAT_DUR, REQUIRED_EXTENSIONS, REQUIRED_FEATURES, REQUIRED_FONTS, REQUIRED_FORMATS, RESOURCE, RESTART, RESULT,
             REV, ROLE, ROOT_HEIGHT, ROOT_WIDTH, ROTATE, RX, RY, SCALE,
             SEED, SHAPE_RENDERING, SLOPE, SNAPSHOT_TIME, SOLID_COLOR, SOLID_OPACITY, SPECULAR_CONSTANT, SPECULAR_EXPONENT,
-            SPREAD_METHOD, STD_DEVIATION, STEMH, STEMV, STITCH_TILES, STOP_COLOR, STOP_OPACITY, STRIKETHROUGH_POSITION,
+            SPREAD_METHOD, START_OFFSET, STD_DEVIATION, STEMH, STEMV, STITCH_TILES, STOP_COLOR, STOP_OPACITY, STRIKETHROUGH_POSITION,
             STRIKETHROUGH_THICKNESS, STROKE, STROKE_DASHARRAY, STROKE_DASHOFFSET, STROKE_LINECAP, STROKE_LINEJOIN, STROKE_MITERLIMIT, STROKE_OPACITY,
             STROKE_WIDTH, STYLE, SURFACE_SCALE, SYNC_BEHAVIOR, SYNC_BEHAVIOR_DEFAULT, SYNC_MASTER, SYNC_TOLERANCE, SYNC_TOLERANCE_DEFAULT, SYSTEM_LANGUAGE,
             TABLE_VALUES, TARGET, TARGET_X, TARGET_Y, TEXT_ALIGN, TEXT_ANCHOR, TEXT_DECORATION, TEXT_LENGTH,

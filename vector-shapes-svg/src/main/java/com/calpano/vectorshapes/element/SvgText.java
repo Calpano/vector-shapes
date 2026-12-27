@@ -13,6 +13,8 @@ import com.calpano.vectorshapes.trait.ITextLayout;
 import com.calpano.vectorshapes.trait.ITransformable;
 import com.calpano.vectorshapes.value.Keywords.Editable;
 
+import java.util.function.Consumer;
+
 /** Lines of text at a position, without wrapping. */
 public final class SvgText extends SvgElement<SvgText>
         implements IConditional<SvgText>, IFocusable<SvgText>, ITransformable<SvgText>, IProperties<SvgText>, IEffects<SvgText>, ITextContent<SvgText>, ITextLayout<SvgText>, IDescribed<SvgText>, IScripted<SvgText>, IAnimatable<SvgText> {
@@ -24,6 +26,26 @@ public final class SvgText extends SvgElement<SvgText>
     @Override
     SvgText create() {
         return new SvgText();
+    }
+
+    /** Appends {@code textPath} and returns it. */
+    public SvgTextPath addTextPath() {
+        return add(new SvgTextPath());
+    }
+
+    /** Appends {@code textPath}, hands it to the consumer, and returns it. */
+    public SvgTextPath addTextPath(Consumer<SvgTextPath> consumer) {
+        return add(new SvgTextPath(), consumer);
+    }
+
+    /** Appends a {@code textPath} with this text along a path and returns it. The path must have an id already. */
+    public SvgTextPath addTextPath(SvgPath path, String text) {
+        return addTextPath().href(path).characters(text);
+    }
+
+    /** Appends a {@code textPath} with this text and returns it. The path is given as {@code #id}. */
+    public SvgTextPath addTextPath(String href, String text) {
+        return addTextPath().href(href).characters(text);
     }
 
     /** Whether the user can edit the text. Null if not set. */

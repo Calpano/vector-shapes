@@ -161,6 +161,9 @@ public final class SvgSpec {
         for (String tag : List.of("svg", "g", "defs")) {
             EXTENDED_CHILDREN.put(tag, words(GROUP + EFFECT_ELEMENTS));
         }
+        EXTENDED_CHILDREN.put("text", words(GRAPHIC + "a textPath tspan " + TEXT));
+        added("textPath", CORE + CONDITIONAL + LINK + EXTERNAL + PROPERTIES + MORE_PROPERTIES + EFFECTS
+                + "startOffset textLength lengthAdjust text-decoration", DOCUMENTED + ANIMATED_ATTRIBUTES + "a tspan " + TEXT);
         effects();
     }
 

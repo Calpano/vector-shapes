@@ -96,7 +96,8 @@ final class Elements {
             case "stop":
                 return List.of("svg", "linearGradient", "stop");
             case "tspan":
-                return List.of("svg", "text", "tspan");
+            case "textPath":
+                return List.of("svg", "text", tag);
             case "tbreak":
                 return List.of("svg", "textArea", "tspan", "tbreak");
             case "mpath":
